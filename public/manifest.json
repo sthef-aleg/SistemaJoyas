@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Sthefy Joyas en Acero",
+  "short_name": "Sthefy Joyas",
+  "description": "Sistema de gestión integral para joyerías: stock en tiempo real, ventas POS, devoluciones y reportes en Guaraníes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2d3d27",
+  "theme_color": "#2d3d27",
+  "icons": [
+    {
+      "src": "/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

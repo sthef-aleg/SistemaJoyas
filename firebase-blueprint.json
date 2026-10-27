@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Joya en catálogo con stock, precios en Guaraníes, y foto",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "material": { "type": "string" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStockAlert": { "type": "number" },
+        "hasSizes": { "type": "boolean" },
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "sku", "name", "category", "sellingPrice", "stock"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Registro de venta realizada",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ticketNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "total": { "type": "number" },
+        "costTotal": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "ticketNumber", "date", "total", "paymentMethod", "status"]
+    },
+    "ReturnRecord": {
+      "title": "ReturnRecord",
+      "description": "Registro de cambio o devolución",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "returnNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "sku": { "type": "string" },
+        "quantity": { "type": "number" },
+        "refundAmount": { "type": "number" },
+        "reason": { "type": "string" },
+        "resolution": { "type": "string" }
+      },
+      "required": ["id", "returnNumber", "date", "productId", "quantity", "reason", "resolution"]
+    },
+    "StockAdjustment": {
+      "title": "StockAdjustment",
+      "description": "Ajuste manual de stock",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "sku": { "type": "string" },
+        "date": { "type": "string" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "difference": { "type": "number" },
+        "reason": { "type": "string" }
+      },
+      "required": ["id", "productId", "date", "previousStock", "newStock", "difference", "reason"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Colección de joyas y piezas de inventario"
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Colección de ventas realizadas"
+    },
+    "/returns/{returnId}": {
+      "schema": { "$ref": "#/entities/ReturnRecord" },
+      "description": "Colección de devoluciones y cambios"
+    },
+    "/adjustments/{adjustmentId}": {
+      "schema": { "$ref": "#/entities/StockAdjustment" },
+      "description": "Colección de ajustes de stock"
+    }
+  }
+}

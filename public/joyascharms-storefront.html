@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sthefy Joyas en Acero | Catálogo Online en Tiempo Real</title>
+  <meta name="description" content="Joyas en Acero Quirúrgico 316L, Dijes Italianos y Bijouterie Fina. Catálogo con stock y precios en tiempo real. Asunción, Paraguay.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              olive: '#2d3d27',
+              oliveDark: '#1e2a1a',
+              oliveLight: '#45583b',
+              gold: '#d4af37',
+              goldHover: '#b89628',
+              pinkAccent: '#f3c4c9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth transitions and scrollbar */
+    html { scroll-behavior: smooth; }
+    .gold-shimmer {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #f59e0b 100%);
+    }
+  </style>
+</head>
+<body class="bg-[#fafaf8] text-stone-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Announcement Bar -->
+  <div class="bg-brand-oliveDark text-stone-200 text-xs py-2 px-4 border-b border-brand-olive text-center flex items-center justify-center gap-3">
+    <span class="inline-flex items-center gap-1.5 font-medium text-amber-300">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      Stock y Precios Actualizados en Vivo
+    </span>
+    <span class="text-stone-400 hidden sm:inline">·</span>
+    <span class="hidden sm:inline">Acero Quirúrgico 316L Hipoalergénico e Inalterable</span>
+    <span class="text-stone-400 hidden md:inline">·</span>
+    <span class="hidden md:inline">Envíos a todo Paraguay</span>
+  </div>
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-30 bg-brand-olive text-stone-100 shadow-md border-b border-[#3b4f33]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20 gap-4">
+        
+        <!-- Logo & Brand Name -->
+        <a href="#" class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-[#45583b] border-2 border-pink-300/60 overflow-hidden flex items-center justify-center shadow-inner">
+            <span class="font-serif text-2xl font-bold text-pink-200">SJ</span>
+          </div>
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-pink-200">Sthefy</span>
+              <span class="font-serif text-xs uppercase tracking-widest text-amber-300 font-semibold">Joyas en Acero</span>
+            </div>
+            <p class="text-[11px] text-stone-300/80">joyascharms.online · Catálogo Oficial</p>
+          </div>
+        </a>
+
+        <!-- Contact & WhatsApp CTA -->
+        <div class="flex items-center gap-3">
+          <a id="btn-whatsapp-header" href="https://wa.me/595981123456" target="_blank" rel="noopener noreferrer" 
+             class="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition-all hover:scale-105">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+            <span class="hidden sm:inline">Atención por WhatsApp</span>
+            <span class="sm:hidden">WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="bg-gradient-to-b from-[#2d3d27] to-[#1e2a1a] text-stone-100 py-12 px-4 border-b border-[#3b4f33]">
+    <div class="max-w-4xl mx-auto text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 text-xs font-semibold">
+        ✨ Colección Actualizada · Acero Quirúrgico 316L
+      </div>
+      <h1 class="font-serif text-3xl sm:text-5xl font-bold text-pink-100 tracking-tight leading-tight">
+        Joyas que no se manchan ni pierden el brillo
+      </h1>
+      <p class="text-stone-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+        Resistentes al agua, sudor y perfumes. Hipoalergénicas para uso diario. Consulta disponibilidad inmediata o solicita tu pedido con entrega a domicilio.
+      </p>
+
+      <!-- Live Sync Indicator Badge -->
+      <div class="pt-2 flex items-center justify-center gap-2 text-xs text-stone-300">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="sync-status-text">Conectando con base de datos en tiempo real...</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Catalog Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+    
+    <!-- Filter and Search Bar -->
+    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-stone-200/80 space-y-4">
+      
+      <!-- Search Input + Stock toggle -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input 
+            type="text" 
+            id="search-input"
+            placeholder="Buscar por nombre, código SKU o material..." 
+            class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm transition-all bg-stone-50/50"
+          >
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
+            <input type="checkbox" id="only-stock-checkbox" class="w-4 h-4 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500">
+            <span>Solo en stock</span>
+          </label>
+
+          <span class="text-stone-300 hidden sm:inline">|</span>
+
+          <span id="product-count-badge" class="text-xs text-stone-500 font-medium">
+            Cargando joyas...
+          </span>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+      <!-- Loading Skeleton Cards -->
+      <div class="bg-white rounded-2xl border border-stone-200/80 p-4 space-y-3 animate-pulse">
+        <div class="aspect-square bg-stone-200 rounded-xl"></div>
+        <div class="h-4 bg-stone-200 rounded w-3/4"></div>
+        <div class="h-5 bg-stone-200 rounded w-1/2"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200/80 p-4 space-y-3 animate-pulse">
+        <div class="aspect-square bg-stone-200 rounded-xl"></div>
+        <div class="h-4 bg-stone-200 rounded w-3/4"></div>
+        <div class="h-5 bg-stone-200 rounded w-1/2"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200/80 p-4 space-y-3 animate-pulse">
+        <div class="aspect-square bg-stone-200 rounded-xl"></div>
+        <div class="h-4 bg-stone-200 rounded w-3/4"></div>
+        <div class="h-5 bg-stone-200 rounded w-1/2"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200/80 p-4 space-y-3 animate-pulse">
+        <div class="aspect-square bg-stone-200 rounded-xl"></div>
+        <div class="h-4 bg-stone-200 rounded w-3/4"></div>
+        <div class="h-5 bg-stone-200 rounded w-1/2"></div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-stone-300">
+      <div class="w-16 h-16 mx-auto mb-4 text-stone-400">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+      </div>
+      <h3 class="text-base font-semibold text-stone-800">No se encontraron joyas</h3>
+      <p class="text-sm text-stone-500 mt-1">Prueba con otra palabra clave o selecciona otra categoría.</p>
+      <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-lg transition-colors">
+        Restablecer filtros
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-stone-200 flex flex-col max-h-[90vh]">
+      <div class="relative bg-stone-100 aspect-square max-h-80 flex items-center justify-center overflow-hidden">
+        <img id="modal-image" src="" alt="" class="w-full h-full object-contain">
+        <button onclick="closeProductModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white flex items-center justify-center transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <span id="modal-category-badge" class="absolute bottom-4 left-4 text-xs font-semibold px-3 py-1 rounded-full bg-brand-olive text-stone-100"></span>
+      </div>
+
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div>
+          <span id="modal-sku" class="text-xs font-mono text-stone-400 uppercase tracking-wider"></span>
+          <h2 id="modal-name" class="font-serif text-2xl font-bold text-stone-900 mt-1 leading-snug"></h2>
+        </div>
+
+        <div class="flex items-baseline justify-between border-y border-stone-100 py-3">
+          <div>
+            <span class="text-xs text-stone-500 block">Precio Contado</span>
+            <span id="modal-price" class="font-serif text-2xl font-bold text-amber-600"></span>
+          </div>
+          <div id="modal-stock-badge" class="text-right">
+            <!-- In stock or out of stock -->
+          </div>
+        </div>
+
+        <div class="space-y-2 text-xs text-stone-600">
+          <p id="modal-description" class="leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/60">
+              <span class="font-semibold block text-stone-700">Material Noble:</span>
+              <span id="modal-material">Acero Quirúrgico 316L</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/60">
+              <span class="font-semibold block text-stone-700">Garantía:</span>
+              <span>Inalterable e hipoalergénico</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- WhatsApp Buy Button -->
+        <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" 
+           class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+          <span>Pedir esta Joya por WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-brand-oliveDark text-stone-400 py-12 px-4 border-t border-brand-olive text-xs">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="space-y-1 text-center md:text-left">
+        <div class="flex items-center justify-center md:justify-start gap-2 text-stone-200">
+          <span class="font-serif font-bold text-lg text-pink-200">Sthefy Joyas en Acero</span>
+          <span>·</span>
+          <span>joyascharms.online</span>
+        </div>
+        <p class="text-stone-400">Catálogo directo conectado con el sistema de inventario oficial.</p>
+        <p class="text-stone-500 text-[11px]">Asunción, Paraguay · Envíos a todo el país</p>
+      </div>
+
+      <div class="flex items-center gap-6">
+        <a href="https://instagram.com" target="_blank" class="hover:text-amber-300 transition-colors">Instagram</a>
+        <a href="https://wa.me/595981123456" target="_blank" class="hover:text-amber-300 transition-colors">WhatsApp</a>
+        <a href="#top" class="hover:text-amber-300 transition-colors">Volver arriba ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase Integration Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // 1. Firebase Configuration for Sthefy Joyas
+    const firebaseConfig = {
+      projectId: "reverberant-overview-501dl",
+      appId: "1:780922365540:web:62f3aacbef4683bad32171",
+      apiKey: "AIzaSyBuRbFjqg4VT9LDP57B8V51o26TcM1-zII",
+      authDomain: "reverberant-overview-501dl.firebaseapp.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app, "ai-studio-sthefyjoyascontr-b78219b3-4b1d-4d71-83c2-47c9c728a9f0");
+
+    // Store state
+    let allProducts = [];
+    let selectedCategory = 'todos';
+    let searchQuery = '';
+    let onlyInStock = false;
+    const whatsappPhone = '595981123456'; // Número de WhatsApp para pedidos
+
+    const categoryLabels = {
+      todos: 'Todos',
+      anillos: 'Anillos',
+      collares: 'Collares & Cadenas',
+      aros: 'Aros & Argollas',
+      pulseras: 'Pulseras & Charms',
+      tobilleras: 'Tobilleras',
+      dijes: 'Dijes & Medallas',
+      sets: 'Sets & Conjuntos',
+      relojes: 'Relojes',
+      accesorios: 'Accesorios'
+    };
+
+    const materialLabels = {
+      acero_quirurgico_316l: 'Acero Quirúrgico 316L',
+      acero_dorado_pvd: 'Acero Dorado PVD',
+      acero_rose_gold: 'Acero Rose Gold',
+      bijouterie_fina: 'Bijouterie Fina',
+      cristal_strass: 'Cristal & Strass',
+      perlas_fantasia: 'Perlas'
+    };
+
+    // Format currency to Guaraníes (₲)
+    function formatMoney(amount) {
+      if (!amount && amount !== 0) return '₲ 0';
+      return '₲ ' + Math.round(amount).toLocaleString('es-PY');
+    }
+
+    // Render Categories
+    function renderCategories() {
+      const pillsContainer = document.getElementById('category-pills');
+      pillsContainer.innerHTML = '';
+
+      // Count products per category
+      const counts = { todos: allProducts.length };
+      allProducts.forEach(p => {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+      });
+
+      const categoriesToShow = ['todos', 'anillos', 'collares', 'aros', 'pulseras', 'tobilleras', 'dijes', 'sets'];
+
+      categoriesToShow.forEach(cat => {
+        const count = counts[cat] || 0;
+        const btn = document.createElement('button');
+        const isSelected = selectedCategory === cat;
+        btn.className = `px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+          isSelected 
+            ? 'bg-brand-olive text-amber-300 shadow-sm border border-brand-oliveLight' 
+            : 'bg-stone-100 text-stone-600 hover:bg-stone-200 hover:text-stone-900 border border-transparent'
+        }`;
+        btn.innerHTML = `<span>${categoryLabels[cat] || cat}</span> <span class="text-[10px] opacity-70">(${count})</span>`;
+        btn.onclick = () => {
+          selectedCategory = cat;
+          renderCategories();
+          renderProducts();
+        };
+        pillsContainer.appendChild(btn);
+      });
+    }
+
+    // Render Product Cards
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      const emptyState = document.getElementById('empty-state');
+      const countBadge = document.getElementById('product-count-badge');
+
+      // Filter products
+      const filtered = allProducts.filter(p => {
+        // Category filter
+        if (selectedCategory !== 'todos' && p.category !== selectedCategory) return false;
+
+        // Stock filter
+        if (onlyInStock && p.stock <= 0) return false;
+
+        // Search filter
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchName = (p.name || '').toLowerCase().includes(q);
+          const matchSku = (p.sku || '').toLowerCase().includes(q);
+          const matchMaterial = (p.material || '').toLowerCase().includes(q);
+          if (!matchName && !matchSku && !matchMaterial) return false;
+        }
+
+        return true;
+      });
+
+      countBadge.textContent = `${filtered.length} joyas mostradas`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(product => {
+        const hasPhoto = Boolean(product.imageUrl);
+        const photoSrc = product.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=500&q=80';
+        const inStock = product.stock > 0;
+        const matText = materialLabels[product.material] || 'Acero Quirúrgico';
+        const priceFormatted = formatMoney(product.sellingPrice);
+
+        // WhatsApp prefilled message
+        const waText = encodeURIComponent(`¡Hola Sthefy Joyas! Quiero comprar la joya: ${product.name} (Código: ${product.sku}) por ${priceFormatted}. ¿Tienen disponible para entrega?`);
+        const waLink = `https://wa.me/${whatsappPhone}?text=${waText}`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col group">
+            
+            <!-- Product Image -->
+            <div class="relative aspect-square bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${product.id}')">
+              <img 
+                src="${photoSrc}" 
+                alt="${product.name}" 
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+              >
+              
+              <!-- Badges -->
+              <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-900/75 text-stone-100 backdrop-blur-xs font-mono">
+                  ${product.sku}
+                </span>
+                ${!inStock ? `
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-600 text-white shadow-xs">
+                    Agotado
+                  </span>
+                ` : `
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-700/80 text-emerald-100 backdrop-blur-xs">
+                    ${product.stock} disp.
+                  </span>
+                `}
+              </div>
+
+              ${product.category === 'anillos' && product.hasSizes ? `
+                <span class="absolute bottom-2.5 right-2.5 text-[9px] font-bold px-2 py-0.5 rounded-md bg-amber-400 text-stone-950 shadow-xs">
+                  Con talles
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- Product Details -->
+            <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="text-[11px] font-medium text-amber-700 block line-clamp-1">
+                  ${matText}
+                </span>
+                <h3 class="font-semibold text-xs sm:text-sm text-stone-900 line-clamp-2 mt-0.5 leading-snug cursor-pointer group-hover:text-amber-800 transition-colors" onclick="openProductModal('${product.id}')">
+                  ${product.name}
+                </h3>
+              </div>
+
+              <div class="pt-2 border-t border-stone-100 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] text-stone-400 block uppercase">Precio</span>
+                  <span class="font-bold text-sm sm:text-base text-stone-900 font-serif">
+                    ${priceFormatted}
+                  </span>
+                </div>
+
+                <a 
+                  href="${waLink}" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  title="Pedir por WhatsApp"
+                  class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+                >
+                  <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                  <span class="hidden sm:inline">Pedir</span>
+                </a>
+              </div>
+            </div>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal Details Opener
+    window.openProductModal = function(id) {
+      const p = allProducts.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById('modal-image').src = p.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=500&q=80';
+      document.getElementById('modal-sku').textContent = `CÓDIGO: ${p.sku}`;
+      document.getElementById('modal-name').textContent = p.name;
+      document.getElementById('modal-price').textContent = formatMoney(p.sellingPrice);
+      document.getElementById('modal-category-badge').textContent = categoryLabels[p.category] || p.category;
+      document.getElementById('modal-material').textContent = materialLabels[p.material] || 'Acero Quirúrgico 316L';
+      document.getElementById('modal-description').textContent = p.description || 'Pieza forjada en acero quirúrgico 316L hipoalergénico. Resiste el agua dulce, salada, perfumes y cremas sin oscurecerse ni irritar la piel.';
+
+      const stockBadge = document.getElementById('modal-stock-badge');
+      if (p.stock > 0) {
+        stockBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${p.stock} disponibles</span>`;
+      } else {
+        stockBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">Agotado temporalmente</span>`;
+      }
+
+      const waText = encodeURIComponent(`Hola Sthefy Joyas, quiero consultar sobre la pieza: ${p.name} (SKU: ${p.sku}) con precio de ${formatMoney(p.sellingPrice)}.`);
+      document.getElementById('modal-whatsapp-btn').href = `https://wa.me/${whatsappPhone}?text=${waText}`;
+
+      document.getElementById('product-modal').classList.remove('hidden');
+      document.getElementById('product-modal').classList.add('flex');
+    };
+
+    window.closeProductModal = function() {
+      document.getElementById('product-modal').classList.add('hidden');
+      document.getElementById('product-modal').classList.remove('flex');
+    };
+
+    window.resetFilters = function() {
+      selectedCategory = 'todos';
+      searchQuery = '';
+      onlyInStock = false;
+      document.getElementById('search-input').value = '';
+      document.getElementById('only-stock-checkbox').checked = false;
+      renderCategories();
+      renderProducts();
+    };
+
+    // Event Listeners
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById('only-stock-checkbox').addEventListener('change', (e) => {
+      onlyInStock = e.target.checked;
+      renderProducts();
+    });
+
+    // Close modal on background click
+    document.getElementById('product-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'product-modal') {
+        window.closeProductModal();
+      }
+    });
+
+    // 2. Real-time Firebase Firestore Listener
+    // Whenever products are added, edited, photographed, or sold in Sthefy Joyas app, this triggers instantly!
+    const syncStatusEl = document.getElementById('sync-status-text');
+    
+    try {
+      const colRef = collection(db, 'products');
+      onSnapshot(colRef, (snapshot) => {
+        const prods = [];
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          // Safety: Do not display wholesale cost on customer website
+          const { costPrice, ...publicData } = data;
+          prods.push(publicData);
+        });
+
+        // Sort by SKU or name
+        prods.sort((a, b) => (a.sku || '').localeCompare(b.sku || '', undefined, { numeric: true }));
+
+        allProducts = prods;
+        syncStatusEl.textContent = `Sincronizado en tiempo real · ${allProducts.length} piezas en catálogo`;
+        
+        renderCategories();
+        renderProducts();
+      }, (error) => {
+        console.error('Firestore listener error:', error);
+        syncStatusEl.textContent = 'Modo catálogo local activo';
+      });
+    } catch (err) {
+      console.error('Initialization error:', err);
+    }
+  </script>
+</body>
+</html>

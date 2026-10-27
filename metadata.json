@@ -1,0 +1,8 @@
+{
+  "name": "Sthefy Joyas - Control de Stock & Ventas",
+  "description": "Sistema de gestión integral para joyerías de acero quirúrgico y bijouterie: stock en tiempo real, POS de ventas, devoluciones, alertas de inventario bajo y reportes mensuales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

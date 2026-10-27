@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Products collection: Sthefy Joyas catalog
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if isValidId(productId) 
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 300
+        && incoming().sku is string && incoming().sku.size() > 0 && incoming().sku.size() <= 100
+        && incoming().sellingPrice is number && incoming().sellingPrice >= 0
+        && incoming().stock is number;
+      allow delete: if isValidId(productId);
+    }
+
+    // Sales collection: Recorded POS transactions
+    match /sales/{saleId} {
+      allow read: if true;
+      allow create: if isValidId(saleId)
+        && incoming().ticketNumber is string && incoming().ticketNumber.size() > 0
+        && incoming().total is number && incoming().total >= 0;
+      allow update: if isValidId(saleId)
+        && incoming().total is number && incoming().total >= 0;
+      allow delete: if false;
+    }
+
+    // Returns collection: Exchanges and returns
+    match /returns/{returnId} {
+      allow read: if true;
+      allow create: if isValidId(returnId)
+        && incoming().productId is string
+        && incoming().quantity is number && incoming().quantity > 0;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Adjustments collection: Manual stock corrections
+    match /adjustments/{adjustmentId} {
+      allow read: if true;
+      allow create: if isValidId(adjustmentId)
+        && incoming().productId is string
+        && incoming().difference is number;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Connection test document
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}
