@@ -6,15 +6,19 @@ import {
   deleteDoc, 
   onSnapshot, 
   getDocs,
-  writeBatch
+  writeBatch,
+  deleteField
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-import { Product, Sale, ReturnRecord, StockAdjustment } from '../types/jewelry';
+import { httpsCallable } from 'firebase/functions';
+import { db, functions, handleFirestoreError, OperationType } from '../firebase';
+import { Product, Sale, ReturnRecord, StockAdjustment, UserRole } from '../types/jewelry';
 
 const PRODUCTS_COLLECTION = 'products';
 const SALES_COLLECTION = 'sales';
 const RETURNS_COLLECTION = 'returns';
 const ADJUSTMENTS_COLLECTION = 'adjustments';
+const PRODUCT_FINANCIALS_COLLECTION = 'productFinancials';
+const SALE_FINANCIALS_COLLECTION = 'saleFinancials';
 
 /**
  * Real-time listener for products catalog
@@ -29,7 +33,13 @@ export function subscribeToProducts(
     (snapshot) => {
       const items: Product[] = [];
       snapshot.forEach((docSnap) => {
-        items.push(docSnap.data() as Product);
+        const data = docSnap.data();
+        items.push({
+          ...data,
+          id: docSnap.id,
+          costPrice: 0,
+          wholesalePrice: undefined
+        } as Product);
       });
       // Sort alphabetically or by SKU
       items.sort((a, b) => a.sku.localeCompare(b.sku, undefined, { numeric: true }));
@@ -38,7 +48,32 @@ export function subscribeToProducts(
     (error) => {
       console.error('Error subscribing to products:', error);
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.GET, PRODUCTS_COLLECTION);
+      else handleFirestoreError(error, OperationType.GET, PRODUCTS_COLLECTION);
+    }
+  );
+}
+
+export function subscribeToProductFinancials(
+  onData: (financials: Map<string, Pick<Product, 'costPrice' | 'wholesalePrice'>>) => void,
+  onError?: (err: unknown) => void
+) {
+  return onSnapshot(
+    collection(db, PRODUCT_FINANCIALS_COLLECTION),
+    (snapshot) => {
+      const financials = new Map<string, Pick<Product, 'costPrice' | 'wholesalePrice'>>();
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        financials.set(docSnap.id, {
+          costPrice: Number(data.costPrice) || 0,
+          wholesalePrice: Number(data.wholesalePrice) || undefined
+        });
+      });
+      onData(financials);
+    },
+    (error) => {
+      console.error('Error subscribing to product financials:', error);
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, PRODUCT_FINANCIALS_COLLECTION);
     }
   );
 }
@@ -56,7 +91,17 @@ export function subscribeToSales(
     (snapshot) => {
       const items: Sale[] = [];
       snapshot.forEach((docSnap) => {
-        items.push(docSnap.data() as Sale);
+        const data = docSnap.data();
+        items.push({
+          ...data,
+          id: docSnap.id,
+          costTotal: 0,
+          netProfit: 0,
+          items: (data.items || []).map((item: Sale['items'][number]) => ({
+            ...item,
+            unitCost: 0
+          }))
+        } as Sale);
       });
       items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       onData(items);
@@ -64,7 +109,33 @@ export function subscribeToSales(
     (error) => {
       console.error('Error subscribing to sales:', error);
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.GET, SALES_COLLECTION);
+      else handleFirestoreError(error, OperationType.GET, SALES_COLLECTION);
+    }
+  );
+}
+
+export function subscribeToSaleFinancials(
+  onData: (financials: Map<string, Pick<Sale, 'costTotal' | 'netProfit' | 'items'>>) => void,
+  onError?: (err: unknown) => void
+) {
+  return onSnapshot(
+    collection(db, SALE_FINANCIALS_COLLECTION),
+    (snapshot) => {
+      const financials = new Map<string, Pick<Sale, 'costTotal' | 'netProfit' | 'items'>>();
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        financials.set(docSnap.id, {
+          costTotal: Number(data.costTotal) || 0,
+          netProfit: Number(data.netProfit) || 0,
+          items: data.items || []
+        });
+      });
+      onData(financials);
+    },
+    (error) => {
+      console.error('Error subscribing to sale financials:', error);
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, SALE_FINANCIALS_COLLECTION);
     }
   );
 }
@@ -90,7 +161,7 @@ export function subscribeToReturns(
     (error) => {
       console.error('Error subscribing to returns:', error);
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.GET, RETURNS_COLLECTION);
+      else handleFirestoreError(error, OperationType.GET, RETURNS_COLLECTION);
     }
   );
 }
@@ -116,7 +187,7 @@ export function subscribeToAdjustments(
     (error) => {
       console.error('Error subscribing to adjustments:', error);
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.GET, ADJUSTMENTS_COLLECTION);
+      else handleFirestoreError(error, OperationType.GET, ADJUSTMENTS_COLLECTION);
     }
   );
 }
@@ -124,14 +195,33 @@ export function subscribeToAdjustments(
 /**
  * Save or update a product in Firestore
  */
-export async function syncProduct(product: Product): Promise<void> {
+export async function syncProduct(product: Product, userRole: UserRole): Promise<void> {
   const docPath = `${PRODUCTS_COLLECTION}/${product.id}`;
   try {
     const docRef = doc(db, PRODUCTS_COLLECTION, product.id);
-    await setDoc(docRef, {
-      ...product,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    const updatedAt = new Date().toISOString();
+    if (userRole === 'admin') {
+      const { costPrice, wholesalePrice, ...publicProduct } = product;
+      const batch = writeBatch(db);
+      batch.set(docRef, {
+        ...publicProduct,
+        costPrice: deleteField(),
+        wholesalePrice: deleteField(),
+        updatedAt
+      }, { merge: true });
+      batch.set(doc(db, PRODUCT_FINANCIALS_COLLECTION, product.id), {
+        costPrice,
+        wholesalePrice: wholesalePrice || 0,
+        updatedAt
+      }, { merge: true });
+      await batch.commit();
+    } else {
+      await updateDoc(docRef, {
+        stock: product.stock,
+        sizes: product.sizes || [],
+        updatedAt
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, docPath);
   }
@@ -168,50 +258,39 @@ export async function deleteProductFromFirestore(productId: string): Promise<voi
 /**
  * Record a sale and update product stock atomically or sequentially
  */
-export async function syncSale(sale: Sale, updatedProducts: Product[]): Promise<void> {
-  const salePath = `${SALES_COLLECTION}/${sale.id}`;
+export async function syncSale(sale: Sale): Promise<void> {
   try {
-    const batch = writeBatch(db);
-    // Add sale
-    const saleRef = doc(db, SALES_COLLECTION, sale.id);
-    batch.set(saleRef, sale);
-
-    // Update affected product stocks
-    for (const prod of updatedProducts) {
-      const prodRef = doc(db, PRODUCTS_COLLECTION, prod.id);
-      batch.update(prodRef, {
-        stock: prod.stock,
-        sizes: prod.sizes || [],
-        updatedAt: new Date().toISOString()
-      });
-    }
-
-    await batch.commit();
+    const completeSale = httpsCallable(functions, 'completeSale');
+    await completeSale({ sale });
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, salePath);
+    handleFirestoreError(error, OperationType.WRITE, `${SALES_COLLECTION}/${sale.id}`);
+  }
+}
+
+export async function migrateFinancialData(): Promise<{ products: number; sales: number; conflicts: number }> {
+  try {
+    const migrate = httpsCallable<undefined, { products: number; sales: number; conflicts: number }>(
+      functions,
+      'migrateFinancialData'
+    );
+    const result = await migrate();
+    return result.data;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'migrateFinancialData');
+    throw error;
   }
 }
 
 /**
  * Record a return/exchange
  */
-export async function syncReturn(returnRec: ReturnRecord, updatedProducts: Product[]): Promise<void> {
+export async function syncReturn(
+  returnRec: ReturnRecord
+): Promise<void> {
   const returnPath = `${RETURNS_COLLECTION}/${returnRec.id}`;
   try {
-    const batch = writeBatch(db);
-    const returnRef = doc(db, RETURNS_COLLECTION, returnRec.id);
-    batch.set(returnRef, returnRec);
-
-    for (const prod of updatedProducts) {
-      const prodRef = doc(db, PRODUCTS_COLLECTION, prod.id);
-      batch.update(prodRef, {
-        stock: prod.stock,
-        sizes: prod.sizes || [],
-        updatedAt: new Date().toISOString()
-      });
-    }
-
-    await batch.commit();
+    const completeReturn = httpsCallable(functions, 'completeReturn');
+    await completeReturn({ returnRecord: returnRec });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, returnPath);
   }
@@ -237,7 +316,7 @@ export async function uploadCatalogToFirestore(
   products: Product[],
   onProgress?: (count: number, total: number) => void
 ): Promise<void> {
-  const batchSize = 100;
+  const batchSize = 200;
   let processed = 0;
 
   for (let i = 0; i < products.length; i += batchSize) {
@@ -245,7 +324,16 @@ export async function uploadCatalogToFirestore(
     const batch = writeBatch(db);
     for (const prod of chunk) {
       const prodRef = doc(db, PRODUCTS_COLLECTION, prod.id);
-      batch.set(prodRef, prod);
+      const { costPrice, wholesalePrice, ...publicProduct } = prod;
+      batch.set(prodRef, {
+        ...publicProduct,
+        costPrice: deleteField(),
+        wholesalePrice: deleteField()
+      }, { merge: true });
+      batch.set(doc(db, PRODUCT_FINANCIALS_COLLECTION, prod.id), {
+        costPrice,
+        wholesalePrice: wholesalePrice || 0
+      }, { merge: true });
     }
     await batch.commit();
     processed += chunk.length;

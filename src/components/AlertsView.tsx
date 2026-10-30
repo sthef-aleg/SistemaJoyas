@@ -3,11 +3,12 @@ import {
   AlertTriangle, AlertCircle, PackageCheck, Send, 
   Printer, ArrowUpRight, Copy, Check, Sparkles, Filter 
 } from 'lucide-react';
-import { Product, JewelryCategory, CATEGORY_LABELS, MATERIAL_LABELS } from '../types/jewelry';
+import { Product, JewelryCategory, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
 import { formatMoney, StoreSettings } from '../utils/storage';
 
 interface AlertsViewProps {
   products: Product[];
+  userRole: UserRole;
   onOpenAdjustModal: (product: Product) => void;
   settings: StoreSettings;
   onUpdateDefaultMinStock: (newVal: number) => void;
@@ -15,6 +16,7 @@ interface AlertsViewProps {
 
 export const AlertsView: React.FC<AlertsViewProps> = ({
   products,
+  userRole,
   onOpenAdjustModal,
   settings,
   onUpdateDefaultMinStock
@@ -100,19 +102,21 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
         </div>
 
         {/* Global threshold configure */}
-        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-stone-200 text-xs self-start sm:self-auto">
-          <span className="text-stone-600 font-medium">Umbral Mínimo Global:</span>
-          <select
-            value={settings.defaultMinStock}
-            onChange={e => onUpdateDefaultMinStock(parseInt(e.target.value) || 3)}
-            className="font-mono font-bold text-stone-900 bg-stone-50 border border-stone-300 rounded px-2 py-0.5 outline-none"
-          >
-            <option value="2">2 unidades</option>
-            <option value="3">3 unidades (Recomendado)</option>
-            <option value="4">4 unidades</option>
-            <option value="5">5 unidades</option>
-          </select>
-        </div>
+        {userRole === 'admin' && (
+          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-stone-200 text-xs self-start sm:self-auto">
+            <span className="text-stone-600 font-medium">Umbral Mínimo Global:</span>
+            <select
+              value={settings.defaultMinStock}
+              onChange={e => onUpdateDefaultMinStock(parseInt(e.target.value) || 3)}
+              className="font-mono font-bold text-stone-900 bg-stone-50 border border-stone-300 rounded px-2 py-0.5 outline-none"
+            >
+              <option value="2">2 unidades</option>
+              <option value="3">3 unidades (Recomendado)</option>
+              <option value="4">4 unidades</option>
+              <option value="5">5 unidades</option>
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Metric Cards */}
@@ -147,18 +151,20 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
           </p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-stone-200">
-          <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
-            <span>Costo Reposición Óptima</span>
-            <PackageCheck className="w-4 h-4 text-emerald-600" />
+        {userRole === 'admin' && (
+          <div className="bg-white p-4 rounded-xl border border-stone-200">
+            <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
+              <span>Costo Reposición Óptima</span>
+              <PackageCheck className="w-4 h-4 text-emerald-600" />
+            </div>
+            <p className="font-mono text-2xl font-bold text-stone-900 tabular-nums">
+              {formatMoney(totalReplenishmentCost, settings.currencySymbol)}
+            </p>
+            <div className="flex items-center gap-1.5 text-[11px] text-stone-500 mt-1">
+              <span>Para llevar todos a {targetRestockLevel} u.</span>
+            </div>
           </div>
-          <p className="font-mono text-2xl font-bold text-stone-900 tabular-nums">
-            {formatMoney(totalReplenishmentCost, settings.currencySymbol)}
-          </p>
-          <div className="flex items-center gap-1.5 text-[11px] text-stone-500 mt-1">
-            <span>Para llevar todos a {targetRestockLevel} u.</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Filter Tabs */}
@@ -296,7 +302,9 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
                   <div className="text-[11px] text-stone-600">
                     <span>Sugerido pedir: </span>
                     <strong className="font-mono text-stone-900">{unitsToRestock} u.</strong>
-                    <span className="text-stone-400 ml-1">({formatMoney(costToRestock, settings.currencySymbol)})</span>
+                    {userRole === 'admin' && (
+                      <span className="text-stone-400 ml-1">({formatMoney(costToRestock, settings.currencySymbol)})</span>
+                    )}
                   </div>
 
                   <button
@@ -337,7 +345,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
                         {supName}
                       </h4>
                       <p className="text-[11px] text-stone-500">
-                        {data.products.length} artículos en reposición · Total a encargar: {data.totalUnitsToOrder} unidades · Inversión estimada: {formatMoney(data.estimatedCost, settings.currencySymbol)}
+                        {data.products.length} artículos en reposición · Total a encargar: {data.totalUnitsToOrder} unidades
+                        {userRole === 'admin' && ` · Inversión estimada: ${formatMoney(data.estimatedCost, settings.currencySymbol)}`}
                       </p>
                     </div>
 

@@ -89,15 +89,15 @@ export const OnlineStoreView: React.FC<OnlineStoreViewProps> = ({
   import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
-    projectId: "reverberant-overview-501dl",
-    appId: "1:780922365540:web:62f3aacbef4683bad32171",
-    apiKey: "AIzaSyBuRbFjqg4VT9LDP57B8V51o26TcM1-zII",
-    authDomain: "reverberant-overview-501dl.firebaseapp.com"
+    projectId: "sthefyjoyasprod",
+    appId: "1:445365780859:web:7473d28dffee8b80463dde",
+    apiKey: "AIzaSyDnhRNcnIb0DTg-U5Tj_TZ7SfJ8lFye8Y8",
+    authDomain: "sthefyjoyasprod.firebaseapp.com"
   };
 
   const app = initializeApp(firebaseConfig);
   // Conexión a la base de datos de Sthefy Joyas
-  const db = getFirestore(app, "ai-studio-sthefyjoyascontr-b78219b3-4b1d-4d71-83c2-47c9c728a9f0");
+  const db = getFirestore(app);
 
   // Escuchar productos en tiempo real (se actualiza solo al vender o editar)
   onSnapshot(collection(db, "products"), (snapshot) => {
@@ -112,11 +112,11 @@ export const OnlineStoreView: React.FC<OnlineStoreViewProps> = ({
 </script>`;
 
   const netlifyEnvSnippet = `# Variables de entorno para Netlify / Vite / React / Next.js
-VITE_FIREBASE_PROJECT_ID=reverberant-overview-501dl
-VITE_FIREBASE_APP_ID=1:780922365540:web:62f3aacbef4683bad32171
-VITE_FIREBASE_API_KEY=AIzaSyBuRbFjqg4VT9LDP57B8V51o26TcM1-zII
-VITE_FIREBASE_AUTH_DOMAIN=reverberant-overview-501dl.firebaseapp.com
-VITE_FIREBASE_DB_ID=ai-studio-sthefyjoyascontr-b78219b3-4b1d-4d71-83c2-47c9c728a9f0`;
+VITE_FIREBASE_PROJECT_ID=sthefyjoyasprod
+VITE_FIREBASE_APP_ID=1:445365780859:web:7473d28dffee8b80463dde
+VITE_FIREBASE_API_KEY=AIzaSyDnhRNcnIb0DTg-U5Tj_TZ7SfJ8lFye8Y8
+VITE_FIREBASE_AUTH_DOMAIN=sthefyjoyasprod.firebaseapp.com
+VITE_FIREBASE_DB_ID=(default)`;
 
   return (
     <div className="space-y-6">

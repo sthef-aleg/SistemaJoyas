@@ -1,49 +1,99 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+    function isAuthorizedUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in [
+          'charms.py23@gmail.com',
+          'sthefalegre@gmail.com',
+          'ventas@joyascharms.com'
+        ];
     }
 
-    function isValidDocumentId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128;
+    function isAdministrator() {
+      return isAuthorizedUser()
+        && request.auth.token.email in [
+          'charms.py23@gmail.com',
+          'sthefalegre@gmail.com'
+        ];
+    }
+
+    function hasNoPrivateProductFields(data) {
+      return !data.keys().hasAny(['costPrice', 'wholesalePrice']);
+    }
+
+    function hasValidPublicProduct(data) {
+      return hasNoPrivateProductFields(data)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 300
+        && data.sku is string && data.sku.size() > 0 && data.sku.size() <= 100
+        && data.sellingPrice is number && data.sellingPrice >= 0
+        && data.stock is number && data.stock >= 0;
     }
 
     match /products/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn() && isValidDocumentId(productId);
+      allow read: if hasNoPrivateProductFields(resource.data);
+      allow create: if isAdministrator()
+        && hasValidPublicProduct(request.resource.data)
+        && productId.size() > 0 && productId.size() <= 128;
+      allow update: if (isAdministrator()
+          && hasValidPublicProduct(request.resource.data)
+          && productId.size() > 0 && productId.size() <= 128)
+        || (isAuthorizedUser()
+          && hasNoPrivateProductFields(resource.data)
+          && hasValidPublicProduct(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['imageUrl', 'updatedAt']));
+      allow delete: if isAdministrator()
+        && productId.size() > 0 && productId.size() <= 128;
+    }
+
+    match /productFinancials/{productId} {
+      allow read: if isAdministrator();
+      allow create, update: if isAdministrator()
+        && request.resource.data.costPrice is number
+        && request.resource.data.costPrice >= 0
+        && request.resource.data.wholesalePrice is number
+        && request.resource.data.wholesalePrice >= 0;
+      allow delete: if isAdministrator();
     }
 
     match /sales/{saleId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && isValidDocumentId(saleId);
-      allow delete: if false;
+      allow read: if isAuthorizedUser()
+        && !resource.data.keys().hasAny(['costTotal', 'netProfit']);
+      allow create, update, delete: if false;
+    }
+
+    match /saleFinancials/{saleId} {
+      allow read: if isAdministrator();
+      allow create, update, delete: if false;
     }
 
     match /returns/{returnId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && isValidDocumentId(returnId);
-      allow delete: if false;
+      allow read: if isAuthorizedUser();
+      allow create, update, delete: if false;
     }
 
     match /adjustments/{adjustmentId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && isValidDocumentId(adjustmentId);
-      allow delete: if false;
+      allow read: if isAuthorizedUser();
+      allow create: if isAdministrator()
+        && request.resource.data.productId is string
+        && request.resource.data.difference is number;
+      allow update, delete: if false;
     }
 
-    match /settings/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+    match /system/{documentId} {
+      allow read: if isAdministrator();
+      allow write: if false;
     }
 
-    match /test/{docId} {
-      allow read, write: if isSignedIn();
+    match /test/{documentId} {
+      allow read, write: if isAuthorizedUser();
     }
 
     match /{document=**} {
-      allow read: if false;
-      allow write: if false;
+      allow read, write: if false;
     }
   }
 }

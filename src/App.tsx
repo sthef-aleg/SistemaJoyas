@@ -11,25 +11,29 @@ import { QuickAdjustModal } from './components/QuickAdjustModal';
 import { JewelryTagModal } from './components/JewelryTagModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { SettingsModal } from './components/SettingsModal';
+import { AuthGate } from './components/AuthGate';
 
-import { Product, Sale, ReturnRecord, StockAdjustment, UserRole } from './types/jewelry';
+import { Product, Sale, ReturnRecord, StockAdjustment } from './types/jewelry';
 import { 
   getStoredProducts, saveStoredProducts, 
   getStoredSales, saveStoredSales, 
   getStoredReturns, saveStoredReturns, 
   getStoredAdjustments, saveStoredAdjustments,
   getStoredSettings, saveStoredSettings,
-  getStoredRole, saveStoredRole,
-  resetAllDataToDemo, StoreSettings
+  resetAllDataToDemo, setStorageUser, StoreSettings
 } from './utils/storage';
 import { ExcelImportModal } from './components/ExcelImportModal';
-import { PinModal } from './components/PinModal';
 import { JewelryPhotoModal } from './components/JewelryPhotoModal';
 import { AiAssistantModal } from './components/AiAssistantModal';
 import { Sparkles } from 'lucide-react';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { auth } from './firebase';
+import { getAccountLabel, getUserRole } from './utils/accessControl';
 import { 
   subscribeToProducts, 
+  subscribeToProductFinancials,
   subscribeToSales, 
+  subscribeToSaleFinancials,
   subscribeToReturns, 
   subscribeToAdjustments,
   syncProduct, 
@@ -37,18 +41,25 @@ import {
   deleteProductFromFirestore,
   syncSale, 
   syncReturn,
-  isFirestoreCatalogEmpty,
-  uploadCatalogToFirestore 
+  uploadCatalogToFirestore,
+  migrateFinancialData
 } from './utils/firestoreService';
 
 export default function App() {
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [dataReload, setDataReload] = useState(0);
+  const [dataUserId, setDataUserId] = useState<string | null>(null);
+  const userRole = getUserRole(authUser?.email);
   const [products, setProducts] = useState<Product[]>([]);
+  const [productFinancials, setProductFinancials] = useState<Map<string, Pick<Product, 'costPrice' | 'wholesalePrice'>>>(new Map());
   const [sales, setSales] = useState<Sale[]>([]);
+  const [saleFinancials, setSaleFinancials] = useState<Map<string, Pick<Sale, 'costTotal' | 'netProfit' | 'items'>>>(new Map());
   const [returns, setReturns] = useState<ReturnRecord[]>([]);
   const [adjustments, setAdjustments] = useState<StockAdjustment[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(getStoredSettings());
-  const [userRole, setUserRole] = useState<UserRole>(getStoredRole());
-
   const [activeTab, setActiveTab] = useState<ActiveTab>('inventory');
 
   // Cloud status state
@@ -65,107 +76,191 @@ export default function App() {
   const [photoModalProduct, setPhotoModalProduct] = useState<Product | null>(null);
   const [receiptSale, setReceiptSale] = useState<Sale | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
-  // Initial load from storage + Real-time listeners from Firestore
-  useEffect(() => {
-    // 1. Instant local load
-    const localProds = getStoredProducts();
-    setProducts(localProds);
-    setSales(getStoredSales());
-    setReturns(getStoredReturns());
-    setAdjustments(getStoredAdjustments());
-    setSettings(getStoredSettings());
-    setUserRole(getStoredRole());
+  const visibleProducts = useMemo(() => products.map(product => ({
+    ...product,
+    ...(userRole === 'admin'
+      ? productFinancials.get(product.id)
+      : { costPrice: 0, wholesalePrice: undefined })
+  })), [products, productFinancials, userRole]);
 
-    // 2. Check if cloud database is empty, seed if necessary
-    const checkAndSeedCloud = async () => {
+  const visibleSales = useMemo(() => sales.map(sale => {
+    const financial = userRole === 'admin' ? saleFinancials.get(sale.id) : undefined;
+    return {
+      ...sale,
+      costTotal: financial?.costTotal || 0,
+      netProfit: financial?.netProfit || 0,
+      items: sale.items.map((item, index) => ({
+        ...item,
+        unitCost: userRole === 'admin' ? financial?.items[index]?.unitCost || 0 : 0
+      }))
+    };
+  }), [sales, saleFinancials, userRole]);
+
+  useEffect(() => onAuthStateChanged(auth, async user => {
+    if (!user) {
+      setDataUserId(null);
+      setAuthUser(null);
+      setAuthReady(true);
+      return;
+    }
+
+    const role = getUserRole(user.email);
+    if (!role) {
+      setDataUserId(null);
+      setAuthUser(null);
+      setAuthError('Esta cuenta de Google no tiene permisos para ingresar al sistema.');
       try {
-        const isEmpty = await isFirestoreCatalogEmpty();
-        if (isEmpty && localProds.length > 0) {
-          setIsCloudSyncing(true);
-          setCloudSyncMessage(`Subiendo catálogo de ${localProds.length} joyas a la nube...`);
-          await uploadCatalogToFirestore(localProds);
-          setIsCloudSyncing(false);
-          setIsCloudSynced(true);
-          setCloudSyncMessage('¡Catálogo sincronizado exitosamente en la nube!');
-          setTimeout(() => setCloudSyncMessage(null), 4000);
-        } else {
-          setIsCloudSynced(true);
+        await signOut(auth);
+      } catch (error) {
+        console.error('Could not sign out an unauthorized account:', error);
+        setAuthError('La cuenta no está autorizada y no se pudo cerrar la sesión.');
+      }
+      setAuthReady(true);
+      return;
+    }
+
+    setStorageUser(user.uid, role);
+    setAuthError(null);
+    setAuthUser(user);
+    setAuthReady(true);
+  }), []);
+
+  useEffect(() => {
+    if (!authUser || !userRole) return;
+
+    let active = true;
+    const unsubscribers: Array<() => void> = [];
+
+    const startDataListeners = async () => {
+      setDataError(null);
+      setDataUserId(null);
+      setProducts([]);
+      setProductFinancials(new Map());
+      setSales([]);
+      setSaleFinancials(new Map());
+
+      try {
+        if (userRole === 'admin') {
+          await migrateFinancialData();
+          if (!active) return;
         }
-      } catch (err) {
-        console.warn('Cloud sync initialization notice:', err);
+
+        const localProducts = getStoredProducts();
+        const localSales = getStoredSales();
+        const safeProducts = userRole === 'vendedor'
+          ? localProducts.map(({ costPrice, wholesalePrice, ...product }) => ({
+              ...product,
+              costPrice: 0,
+              wholesalePrice: undefined
+            }))
+          : localProducts;
+        const safeSales = userRole === 'vendedor'
+          ? localSales.map(sale => ({
+              ...sale,
+              costTotal: 0,
+              netProfit: 0,
+              items: sale.items.map(({ unitCost, ...item }) => ({ ...item, unitCost: 0 }))
+            }))
+          : localSales;
+
+        setProducts(safeProducts);
+        setSales(safeSales);
+        setReturns(getStoredReturns());
+        setAdjustments(getStoredAdjustments());
+        setSettings(getStoredSettings());
+
+        if (!active) return;
+        unsubscribers.push(subscribeToProducts(
+          cloudProducts => {
+            setProducts(cloudProducts);
+            saveStoredProducts(cloudProducts);
+            setIsCloudSynced(true);
+          },
+          error => setDataError(`No se pudo leer el catálogo: ${String(error)}`)
+        ));
+        unsubscribers.push(subscribeToSales(
+          cloudSales => {
+            setSales(cloudSales);
+            saveStoredSales(cloudSales);
+          },
+          error => setDataError(`No se pudieron leer las ventas: ${String(error)}`)
+        ));
+        unsubscribers.push(subscribeToReturns(
+          cloudReturns => {
+            setReturns(cloudReturns);
+            saveStoredReturns(cloudReturns);
+          },
+          error => setDataError(`No se pudieron leer las devoluciones: ${String(error)}`)
+        ));
+        unsubscribers.push(subscribeToAdjustments(
+          cloudAdjustments => {
+            setAdjustments(cloudAdjustments);
+            saveStoredAdjustments(cloudAdjustments);
+          },
+          error => setDataError(`No se pudieron leer los ajustes: ${String(error)}`)
+        ));
+
+        if (userRole === 'admin') {
+          unsubscribers.push(subscribeToProductFinancials(
+            setProductFinancials,
+            error => setDataError(`No se pudieron leer los costos del catálogo: ${String(error)}`)
+          ));
+          unsubscribers.push(subscribeToSaleFinancials(
+            setSaleFinancials,
+            error => setDataError(`No se pudieron leer los datos financieros de ventas: ${String(error)}`)
+          ));
+        }
+        setDataUserId(authUser.uid);
+      } catch (error) {
+        console.error('Could not initialize account data:', error);
+        if (active) {
+          setDataError(
+            userRole === 'admin'
+              ? 'No se pudieron preparar los datos privados. Verifica que las funciones de Firebase estén desplegadas.'
+              : 'No se pudieron cargar los datos. Pide a la administradora que migre el catálogo y las ventas.'
+          );
+        }
       }
     };
-    checkAndSeedCloud();
 
-    // 3. Subscribe to real-time updates from Firestore (any mobile or PC update will reflect immediately)
-    const unsubProducts = subscribeToProducts((cloudProducts) => {
-      if (cloudProducts && cloudProducts.length > 0) {
-        setProducts(cloudProducts);
-        saveStoredProducts(cloudProducts);
-        setIsCloudSynced(true);
-      }
-    });
-
-    const unsubSales = subscribeToSales((cloudSales) => {
-      if (cloudSales && cloudSales.length > 0) {
-        setSales(cloudSales);
-        saveStoredSales(cloudSales);
-      }
-    });
-
-    const unsubReturns = subscribeToReturns((cloudReturns) => {
-      if (cloudReturns && cloudReturns.length > 0) {
-        setReturns(cloudReturns);
-        saveStoredReturns(cloudReturns);
-      }
-    });
-
-    const unsubAdjustments = subscribeToAdjustments((cloudAdj) => {
-      if (cloudAdj && cloudAdj.length > 0) {
-        setAdjustments(cloudAdj);
-        saveStoredAdjustments(cloudAdj);
-      }
-    });
-
+    void startDataListeners();
     return () => {
-      unsubProducts();
-      unsubSales();
-      unsubReturns();
-      unsubAdjustments();
+      active = false;
+      unsubscribers.forEach(unsubscribe => unsubscribe());
     };
-  }, []);
+  }, [authUser, userRole, dataReload]);
 
   // Low stock count for badge
   const lowStockCount = useMemo(() => {
-    return products.filter(p => p.stock <= p.minStockAlert).length;
-  }, [products]);
+    return visibleProducts.filter(p => p.stock <= p.minStockAlert).length;
+  }, [visibleProducts]);
 
   // Product CRUD with Cloud Sync
   const handleSaveProduct = async (savedProduct: Product) => {
+    if (userRole !== 'admin') return;
     let updated: Product[];
-    const exists = products.some(p => p.id === savedProduct.id);
+    const exists = visibleProducts.some(p => p.id === savedProduct.id);
     if (exists) {
-      updated = products.map(p => p.id === savedProduct.id ? savedProduct : p);
+      updated = visibleProducts.map(p => p.id === savedProduct.id ? savedProduct : p);
     } else {
-      updated = [savedProduct, ...products];
+      updated = [savedProduct, ...visibleProducts];
     }
     setProducts(updated);
-    saveStoredProducts(updated);
 
-    // Sync to Firestore
     try {
-      await syncProduct(savedProduct);
+      await syncProduct(savedProduct, userRole);
+      saveStoredProducts(updated);
     } catch (e) {
       console.error('Error syncing product to cloud:', e);
+      setDataError('No se pudo guardar el producto. Verifica los permisos y la conexión.');
     }
   };
 
   const handleSaveProductPhoto = async (productId: string, imageUrl: string) => {
-    const updated = products.map(p => 
+    const updated = visibleProducts.map(p =>
       p.id === productId ? { ...p, imageUrl, updatedAt: new Date().toISOString() } : p
     );
     setProducts(updated);
@@ -174,17 +269,18 @@ export default function App() {
       setPhotoModalProduct({ ...photoModalProduct, imageUrl });
     }
 
-    // Sync photo directly to Firestore so all connected phones see it immediately!
     try {
       await syncProductPhoto(productId, imageUrl);
     } catch (e) {
       console.error('Error syncing photo to cloud:', e);
+      setDataError('No se pudo sincronizar la foto del producto.');
     }
   };
 
   const handleDeleteProduct = async (productId: string) => {
+    if (userRole !== 'admin') return;
     if (!confirm('¿Estás seguro de que deseas eliminar esta joya del catálogo?')) return;
-    const updated = products.filter(p => p.id !== productId);
+    const updated = visibleProducts.filter(p => p.id !== productId);
     setProducts(updated);
     saveStoredProducts(updated);
 
@@ -197,7 +293,7 @@ export default function App() {
 
   // Stock Adjustment (+ / -)
   const handleConfirmAdjust = async (updatedProduct: Product, adjustment: StockAdjustment) => {
-    const updatedProds = products.map(p => p.id === updatedProduct.id ? updatedProduct : p);
+    const updatedProds = visibleProducts.map(p => p.id === updatedProduct.id ? updatedProduct : p);
     setProducts(updatedProds);
     saveStoredProducts(updatedProds);
 
@@ -206,7 +302,7 @@ export default function App() {
     saveStoredAdjustments(updatedAdj);
 
     try {
-      await syncProduct(updatedProduct);
+      await syncProduct(updatedProduct, userRole || 'vendedor');
     } catch (e) {
       console.error('Error updating stock in cloud:', e);
     }
@@ -214,20 +310,16 @@ export default function App() {
 
   // Sale Completion from POS with Cloud Sync
   const handleCompleteSale = async (newSale: Sale, updatedProducts: Product[]) => {
-    const updatedSales = [newSale, ...sales];
-    setSales(updatedSales);
-    saveStoredSales(updatedSales);
-
-    setProducts(updatedProducts);
-    saveStoredProducts(updatedProducts);
-
-    // Open receipt modal automatically
-    setReceiptSale(newSale);
-
     try {
-      await syncSale(newSale, updatedProducts);
+      await syncSale(newSale);
+      setSales(current => [newSale, ...current]);
+      setProducts(updatedProducts);
+      saveStoredProducts(updatedProducts);
+      setReceiptSale(newSale);
     } catch (e) {
-      console.error('Error syncing sale to cloud:', e);
+      console.error('Error recording sale:', e);
+      setDataError('No se pudo registrar la venta. No se actualizó el stock.');
+      throw e;
     }
   };
 
@@ -237,29 +329,30 @@ export default function App() {
     updatedProducts: Product[],
     updatedSales: Sale[]
   ) => {
+    try {
+      await syncReturn(newReturn);
+    } catch (e) {
+      console.error('Error syncing return to cloud:', e);
+      setDataError('No se pudo sincronizar la devolución con la nube.');
+      throw e;
+    }
+
     const nextReturns = [newReturn, ...returns];
     setReturns(nextReturns);
     saveStoredReturns(nextReturns);
-
     setProducts(updatedProducts);
     saveStoredProducts(updatedProducts);
-
     setSales(updatedSales);
     saveStoredSales(updatedSales);
-
-    try {
-      await syncReturn(newReturn, updatedProducts);
-    } catch (e) {
-      console.error('Error syncing return to cloud:', e);
-    }
   };
 
   // Manual trigger to re-upload full catalog to cloud
   const handleManualUploadCatalog = async () => {
+    if (userRole !== 'admin') return;
     setIsCloudSyncing(true);
-    setCloudSyncMessage(`Subiendo ${products.length} joyas a la base de datos...`);
+    setCloudSyncMessage(`Subiendo ${visibleProducts.length} joyas a la base de datos...`);
     try {
-      await uploadCatalogToFirestore(products, (count, total) => {
+      await uploadCatalogToFirestore(visibleProducts, (count, total) => {
         setCloudSyncMessage(`Subiendo ${count} de ${total} joyas...`);
       });
       setIsCloudSyncing(false);
@@ -274,49 +367,41 @@ export default function App() {
 
   // Update Settings
   const handleSaveSettings = (newSettings: StoreSettings) => {
+    if (userRole !== 'admin') return;
     setSettings(newSettings);
     saveStoredSettings(newSettings);
   };
 
   const handleUpdateDefaultMinStock = (newMin: number) => {
+    if (userRole !== 'admin') return;
     const updated = { ...settings, defaultMinStock: newMin };
     setSettings(updated);
     saveStoredSettings(updated);
   };
 
-  // Role switching
-  const handleToggleRole = () => {
-    if (userRole === 'admin') {
-      setUserRole('vendedor');
-      saveStoredRole('vendedor');
-    } else {
-      setIsPinModalOpen(true);
-    }
-  };
-
-  const handleUnlockAdmin = () => {
-    setUserRole('admin');
-    saveStoredRole('admin');
-    setIsPinModalOpen(false);
-  };
-
   // Excel / CSV Import
   const handleImportProducts = (newProducts: Product[], replaceAll: boolean) => {
+    if (userRole !== 'admin') return;
     let nextList: Product[];
     if (replaceAll) {
       nextList = newProducts;
     } else {
       const map = new Map<string, Product>();
-      products.forEach(p => map.set(p.sku.toUpperCase(), p));
+      visibleProducts.forEach(p => map.set(p.sku.toUpperCase(), p));
       newProducts.forEach(p => map.set(p.sku.toUpperCase(), p));
       nextList = Array.from(map.values());
     }
     setProducts(nextList);
     saveStoredProducts(nextList);
+    void uploadCatalogToFirestore(nextList).catch(error => {
+      console.error('Error syncing imported products:', error);
+      setDataError('El catálogo se importó localmente, pero no se pudo sincronizar con Firebase.');
+    });
   };
 
   // Reset to Demo
   const handleResetData = () => {
+    if (userRole !== 'admin') return;
     resetAllDataToDemo();
     setProducts(getStoredProducts());
     setSales(getStoredSales());
@@ -324,6 +409,37 @@ export default function App() {
     setAdjustments(getStoredAdjustments());
     setSettings(getStoredSettings());
   };
+
+  if (!authReady) {
+    return (
+      <main className="min-h-screen bg-[#fbfbf9] flex items-center justify-center text-sm text-stone-600">
+        Verificando acceso...
+      </main>
+    );
+  }
+
+  if (!authUser || !userRole) {
+    return <AuthGate error={authError} />;
+  }
+
+  if (dataUserId !== authUser.uid) {
+    return (
+      <main className="min-h-screen bg-[#fbfbf9] flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-stone-600">
+        <span>{dataError || 'Cargando datos de la cuenta...'}</span>
+        {dataError && (
+          <button
+            onClick={() => {
+              setDataError(null);
+              setDataReload(value => value + 1);
+            }}
+            className="rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-amber-100"
+          >
+            Reintentar
+          </button>
+        )}
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#fbfbf9] text-stone-900 flex flex-col font-sans selection:bg-amber-100 selection:text-amber-900">
@@ -336,7 +452,14 @@ export default function App() {
         settings={settings}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
         userRole={userRole}
-        onToggleRole={handleToggleRole}
+        userEmail={authUser.email || ''}
+        accountLabel={getAccountLabel(authUser.email || '')}
+        onSignOut={() => {
+          void signOut(auth).catch((error: unknown) => {
+            console.error('Could not sign out:', error);
+            setAuthError('No se pudo cerrar la sesión. Intenta nuevamente.');
+          });
+        }}
         onOpenAiAssistant={() => setIsAiModalOpen(true)}
         isCloudSynced={isCloudSynced}
         isCloudSyncing={isCloudSyncing}
@@ -352,9 +475,15 @@ export default function App() {
 
       {/* Main Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {dataError && (
+          <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+            {dataError}
+          </div>
+        )}
+
         {activeTab === 'inventory' && (
           <InventoryView
-            products={products}
+            products={visibleProducts}
             onOpenAddModal={() => {
               setProductToEdit(null);
               setIsProductModalOpen(true);
@@ -375,7 +504,8 @@ export default function App() {
 
         {activeTab === 'pos' && (
           <PosView
-            products={products}
+            products={visibleProducts}
+            userRole={userRole}
             onCompleteSale={handleCompleteSale}
             settings={settings}
           />
@@ -383,17 +513,19 @@ export default function App() {
 
         {activeTab === 'returns' && (
           <ReturnsView
-            products={products}
-            sales={sales}
+            products={visibleProducts}
+            sales={visibleSales}
             returns={returns}
             onRegisterReturn={handleRegisterReturn}
             settings={settings}
+            userRole={userRole}
           />
         )}
 
         {activeTab === 'alerts' && (
           <AlertsView
-            products={products}
+            products={visibleProducts}
+            userRole={userRole}
             onOpenAdjustModal={(prod) => setAdjustModalProduct(prod)}
             settings={settings}
             onUpdateDefaultMinStock={handleUpdateDefaultMinStock}
@@ -402,18 +534,17 @@ export default function App() {
 
         {activeTab === 'reports' && (
           <ReportsView
-            sales={sales}
+            sales={visibleSales}
             returns={returns}
-            products={products}
+            products={visibleProducts}
             settings={settings}
             userRole={userRole}
-            onUnlockAdmin={() => setIsPinModalOpen(true)}
           />
         )}
 
         {activeTab === 'online_store' && (
           <OnlineStoreView
-            products={products}
+            products={visibleProducts}
             settings={settings}
             onUpdateSettings={handleSaveSettings}
             isCloudSynced={isCloudSynced}
@@ -445,14 +576,16 @@ export default function App() {
       </footer>
 
       {/* Modals */}
-      <ProductModal
-        isOpen={isProductModalOpen}
-        onClose={() => setIsProductModalOpen(false)}
-        onSave={handleSaveProduct}
-        productToEdit={productToEdit}
-        defaultMinStock={settings.defaultMinStock}
-        userRole={userRole}
-      />
+      {userRole === 'admin' && (
+        <ProductModal
+          isOpen={isProductModalOpen}
+          onClose={() => setIsProductModalOpen(false)}
+          onSave={handleSaveProduct}
+          productToEdit={productToEdit}
+          defaultMinStock={settings.defaultMinStock}
+          userRole={userRole}
+        />
+      )}
 
       <QuickAdjustModal
         isOpen={!!adjustModalProduct}
@@ -475,34 +608,31 @@ export default function App() {
         settings={settings}
       />
 
-      <SettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        settings={settings}
-        onSaveSettings={handleSaveSettings}
-        onResetData={handleResetData}
-        onManualSyncCatalog={handleManualUploadCatalog}
-      />
+      {userRole === 'admin' && (
+        <SettingsModal
+          isOpen={isSettingsModalOpen}
+          onClose={() => setIsSettingsModalOpen(false)}
+          settings={settings}
+          onSaveSettings={handleSaveSettings}
+          onResetData={handleResetData}
+          onManualSyncCatalog={handleManualUploadCatalog}
+        />
+      )}
 
-      <ExcelImportModal
-        isOpen={isExcelModalOpen}
-        onClose={() => setIsExcelModalOpen(false)}
-        onImportProducts={handleImportProducts}
-        currencySymbol={settings.currencySymbol}
-      />
-
-      <PinModal
-        isOpen={isPinModalOpen}
-        onClose={() => setIsPinModalOpen(false)}
-        onSuccess={handleUnlockAdmin}
-        correctPin={settings.adminPin || '1234'}
-      />
+      {userRole === 'admin' && (
+        <ExcelImportModal
+          isOpen={isExcelModalOpen}
+          onClose={() => setIsExcelModalOpen(false)}
+          onImportProducts={handleImportProducts}
+          currencySymbol={settings.currencySymbol}
+        />
+      )}
 
       <JewelryPhotoModal
         isOpen={!!photoModalProduct}
         onClose={() => setPhotoModalProduct(null)}
         product={photoModalProduct}
-        products={products}
+        products={visibleProducts}
         onSavePhoto={handleSaveProductPhoto}
         onSelectProduct={(p) => setPhotoModalProduct(p)}
       />
@@ -521,8 +651,8 @@ export default function App() {
       <AiAssistantModal
         isOpen={isAiModalOpen}
         onClose={() => setIsAiModalOpen(false)}
-        products={products}
-        sales={sales}
+        products={visibleProducts}
+        sales={visibleSales}
       />
     </div>
   );

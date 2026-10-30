@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ShoppingBag, AlertTriangle, BarChart3, RotateCcw, Package, Settings, Globe } from 'lucide-react';
+import { Sparkles, ShoppingBag, AlertTriangle, BarChart3, RotateCcw, Package, Settings, Globe, LogOut } from 'lucide-react';
 import { StoreSettings } from '../utils/storage';
 
 import { UserRole } from '../types/jewelry';
@@ -13,7 +13,9 @@ interface HeaderProps {
   settings: StoreSettings;
   onOpenSettings: () => void;
   userRole: UserRole;
-  onToggleRole: () => void;
+  userEmail: string;
+  accountLabel: string;
+  onSignOut: () => void;
   onOpenAiAssistant?: () => void;
   isCloudSynced?: boolean;
   isCloudSyncing?: boolean;
@@ -26,7 +28,9 @@ export const Header: React.FC<HeaderProps> = ({
   settings,
   onOpenSettings,
   userRole,
-  onToggleRole,
+  userEmail,
+  accountLabel,
+  onSignOut,
   onOpenAiAssistant,
   isCloudSynced = true,
   isCloudSyncing = false
@@ -176,20 +180,25 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Role Switcher Pill */}
-            <button
-              onClick={onToggleRole}
-              title={userRole === 'admin' ? "Modo Dueña activo. Clic para ocultar costos y activar Modo Empleado" : "Modo Empleado activo (costos ocultos). Clic para ingresar PIN de Dueña"}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs border ${
+            <div
+              title={userEmail}
+              className={`hidden lg:flex flex-col rounded-lg border px-2.5 py-1 text-[10px] ${
                 userRole === 'admin'
-                  ? 'bg-amber-400/20 border-amber-400/50 text-amber-200 hover:bg-amber-400/30'
-                  : 'bg-emerald-950/80 border-emerald-500/40 text-emerald-200 hover:bg-emerald-900/80'
+                  ? 'border-amber-400/50 bg-amber-400/20 text-amber-200'
+                  : 'border-emerald-500/40 bg-emerald-950/80 text-emerald-200'
               }`}
             >
-              <span>{userRole === 'admin' ? '👑 Dueña' : '👤 Empleado'}</span>
-              <span className="text-[10px] opacity-75 hidden lg:inline">
-                ({userRole === 'admin' ? 'Costos ON' : 'Costos OFF'})
-              </span>
+              <span className="font-semibold">{accountLabel}</span>
+              <span className="max-w-36 truncate opacity-75">{userEmail}</span>
+            </div>
+
+            <button
+              onClick={onSignOut}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="p-2 text-stone-300 hover:text-white hover:bg-[#3b4f33] rounded-lg transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
 
             {/* AI Assistant Button */}

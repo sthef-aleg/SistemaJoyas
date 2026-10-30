@@ -10,6 +10,43 @@ const STORAGE_KEYS = {
   SETTINGS: 'sthefy_settings_py_v2',
 };
 
+let storageUser: { uid: string; role: 'admin' | 'vendedor' } | null = null;
+
+const scopedKey = (key: string) => (
+  storageUser ? `${key}:${storageUser.uid}` : key
+);
+
+const hideProductFinancials = (products: Product[]) => products.map(({ costPrice, wholesalePrice, ...product }) => ({
+  ...product,
+  costPrice: 0,
+  wholesalePrice: undefined
+}));
+
+const hideSaleFinancials = (sales: Sale[]) => sales.map(sale => ({
+  ...sale,
+  costTotal: 0,
+  netProfit: 0,
+  items: sale.items.map(({ unitCost, ...item }) => ({ ...item, unitCost: 0 }))
+}));
+
+export const setStorageUser = (uid: string, role: 'admin' | 'vendedor') => {
+  storageUser = { uid, role };
+
+  if (role !== 'admin') return;
+
+  try {
+    Object.values(STORAGE_KEYS).forEach(key => {
+      const scoped = `${key}:${uid}`;
+      if (!localStorage.getItem(scoped)) {
+        const legacy = localStorage.getItem(key);
+        if (legacy) localStorage.setItem(scoped, legacy);
+      }
+    });
+  } catch (error) {
+    console.error('Error preparing account-specific storage:', error);
+  }
+};
+
 export interface StoreSettings {
   storeName: string;
   slogan: string;
@@ -21,7 +58,6 @@ export interface StoreSettings {
   currencySymbol: string;
   taxRatePercent: number;
   ticketFooterMessage: string;
-  adminPin: string; // PIN de 4 dígitos para proteger costos y reportes
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -34,42 +70,29 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   defaultMinStock: 3,
   currencySymbol: '₲',
   taxRatePercent: 0,
-  ticketFooterMessage: '¡Gracias por elegir Sthefy Joyas en Acero! Piezas en acero quirúrgico 316L hipoalergénicas e inalterables. Cambios dentro de los 15 días con este comprobante.',
-  adminPin: '1234'
-};
-
-export const getStoredRole = (): 'admin' | 'vendedor' => {
-  try {
-    const raw = localStorage.getItem('sthefy_active_role_v1');
-    return (raw === 'vendedor') ? 'vendedor' : 'admin';
-  } catch (e) {
-    return 'admin';
-  }
-};
-
-export const saveStoredRole = (role: 'admin' | 'vendedor') => {
-  try {
-    localStorage.setItem('sthefy_active_role_v1', role);
-  } catch (e) {
-    console.error('Error saving role', e);
-  }
+  ticketFooterMessage: '¡Gracias por elegir Sthefy Joyas en Acero! Piezas en acero quirúrgico 316L hipoalergénicas e inalterables. Cambios dentro de los 15 días con este comprobante.'
 };
 
 export const getStoredProducts = (): Product[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    const key = scopedKey(STORAGE_KEYS.PRODUCTS);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(AGOSTO_ORDER_PRODUCTS));
-      return AGOSTO_ORDER_PRODUCTS;
+      const defaults = storageUser?.role === 'vendedor'
+        ? hideProductFinancials(AGOSTO_ORDER_PRODUCTS)
+        : AGOSTO_ORDER_PRODUCTS;
+      localStorage.setItem(key, JSON.stringify(defaults));
+      return defaults;
     }
     const parsed: Product[] = JSON.parse(raw);
     // Sanitize any legacy stock image paths that were generated in previous turns
-    return parsed.map(p => {
+    const products = parsed.map(p => {
       if (p.imageUrl && p.imageUrl.startsWith('/src/assets/images/')) {
         return { ...p, imageUrl: '' };
       }
       return p;
     });
+    return storageUser?.role === 'vendedor' ? hideProductFinancials(products) : products;
   } catch (e) {
     console.error('Error loading products from localStorage', e);
     return AGOSTO_ORDER_PRODUCTS;
@@ -78,7 +101,8 @@ export const getStoredProducts = (): Product[] => {
 
 export const saveStoredProducts = (products: Product[]) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+    const safeProducts = hideProductFinancials(products);
+    localStorage.setItem(scopedKey(STORAGE_KEYS.PRODUCTS), JSON.stringify(safeProducts));
   } catch (e) {
     console.error('Error saving products', e);
   }
@@ -86,12 +110,17 @@ export const saveStoredProducts = (products: Product[]) => {
 
 export const getStoredSales = (): Sale[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SALES);
+    const key = scopedKey(STORAGE_KEYS.SALES);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(INITIAL_SALES));
-      return INITIAL_SALES;
+      const defaults = storageUser?.role === 'vendedor'
+        ? hideSaleFinancials(INITIAL_SALES)
+        : INITIAL_SALES;
+      localStorage.setItem(key, JSON.stringify(defaults));
+      return defaults;
     }
-    return JSON.parse(raw);
+    const sales: Sale[] = JSON.parse(raw);
+    return storageUser?.role === 'vendedor' ? hideSaleFinancials(sales) : sales;
   } catch (e) {
     console.error('Error loading sales', e);
     return INITIAL_SALES;
@@ -100,7 +129,8 @@ export const getStoredSales = (): Sale[] => {
 
 export const saveStoredSales = (sales: Sale[]) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+    const safeSales = hideSaleFinancials(sales);
+    localStorage.setItem(scopedKey(STORAGE_KEYS.SALES), JSON.stringify(safeSales));
   } catch (e) {
     console.error('Error saving sales', e);
   }
@@ -108,9 +138,10 @@ export const saveStoredSales = (sales: Sale[]) => {
 
 export const getStoredReturns = (): ReturnRecord[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.RETURNS);
+    const key = scopedKey(STORAGE_KEYS.RETURNS);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.RETURNS, JSON.stringify(INITIAL_RETURNS));
+      localStorage.setItem(key, JSON.stringify(INITIAL_RETURNS));
       return INITIAL_RETURNS;
     }
     return JSON.parse(raw);
@@ -122,7 +153,7 @@ export const getStoredReturns = (): ReturnRecord[] => {
 
 export const saveStoredReturns = (returns: ReturnRecord[]) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.RETURNS, JSON.stringify(returns));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.RETURNS), JSON.stringify(returns));
   } catch (e) {
     console.error('Error saving returns', e);
   }
@@ -130,9 +161,10 @@ export const saveStoredReturns = (returns: ReturnRecord[]) => {
 
 export const getStoredAdjustments = (): StockAdjustment[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ADJUSTMENTS);
+    const key = scopedKey(STORAGE_KEYS.ADJUSTMENTS);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.ADJUSTMENTS, JSON.stringify(INITIAL_ADJUSTMENTS));
+      localStorage.setItem(key, JSON.stringify(INITIAL_ADJUSTMENTS));
       return INITIAL_ADJUSTMENTS;
     }
     return JSON.parse(raw);
@@ -144,7 +176,7 @@ export const getStoredAdjustments = (): StockAdjustment[] => {
 
 export const saveStoredAdjustments = (adjustments: StockAdjustment[]) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.ADJUSTMENTS, JSON.stringify(adjustments));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.ADJUSTMENTS), JSON.stringify(adjustments));
   } catch (e) {
     console.error('Error saving adjustments', e);
   }
@@ -152,9 +184,10 @@ export const saveStoredAdjustments = (adjustments: StockAdjustment[]) => {
 
 export const getStoredSettings = (): StoreSettings => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    const key = scopedKey(STORAGE_KEYS.SETTINGS);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
+      localStorage.setItem(key, JSON.stringify(DEFAULT_SETTINGS));
       return DEFAULT_SETTINGS;
     }
     const parsed = JSON.parse(raw);
@@ -168,7 +201,8 @@ export const getStoredSettings = (): StoreSettings => {
     if (!parsed.logoUrl) {
       parsed.logoUrl = '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png';
     }
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
+    delete parsed.adminPin;
+    localStorage.setItem(key, JSON.stringify(parsed));
     return { ...DEFAULT_SETTINGS, ...parsed };
   } catch (e) {
     return DEFAULT_SETTINGS;
@@ -177,18 +211,18 @@ export const getStoredSettings = (): StoreSettings => {
 
 export const saveStoredSettings = (settings: StoreSettings) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.SETTINGS), JSON.stringify(settings));
   } catch (e) {
     console.error('Error saving settings', e);
   }
 };
 
 export const resetAllDataToDemo = () => {
-  localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(AGOSTO_ORDER_PRODUCTS));
-  localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(INITIAL_SALES));
-  localStorage.setItem(STORAGE_KEYS.RETURNS, JSON.stringify(INITIAL_RETURNS));
-  localStorage.setItem(STORAGE_KEYS.ADJUSTMENTS, JSON.stringify(INITIAL_ADJUSTMENTS));
-  localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.PRODUCTS), JSON.stringify(AGOSTO_ORDER_PRODUCTS));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.SALES), JSON.stringify(INITIAL_SALES));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.RETURNS), JSON.stringify(INITIAL_RETURNS));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.ADJUSTMENTS), JSON.stringify(INITIAL_ADJUSTMENTS));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.SETTINGS), JSON.stringify(DEFAULT_SETTINGS));
 };
 
 export const exportSystemBackup = () => {

@@ -92,6 +92,7 @@ export interface Sale {
   customerName?: string;
   customerPhone?: string;
   status: 'completada' | 'devolucion_parcial' | 'devuelta_total';
+  priceTier?: 'minorista' | 'mayorista';
   notes?: string;
 }
 

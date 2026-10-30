@@ -9,7 +9,7 @@ import {
   MATERIAL_LABELS, PAYMENT_LABELS, JewelryCategory, JewelryMaterial, PaymentMethod, UserRole 
 } from '../types/jewelry';
 import { formatMoney, formatDate, formatDateOnly, StoreSettings } from '../utils/storage';
-import { Lock, ShieldAlert, KeyRound } from 'lucide-react';
+import { Lock, ShieldAlert } from 'lucide-react';
 import { exportSalesReportPDF, exportInventoryReportPDF } from '../utils/pdfExport';
 
 interface ReportsViewProps {
@@ -18,7 +18,6 @@ interface ReportsViewProps {
   products: Product[];
   settings: StoreSettings;
   userRole?: UserRole;
-  onUnlockAdmin?: () => void;
 }
 
 const MONTH_NAMES = [
@@ -32,7 +31,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   products,
   settings,
   userRole = 'admin',
-  onUnlockAdmin
 }) => {
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear());
@@ -50,13 +48,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <p className="text-xs text-stone-500 leading-relaxed mb-6">
           Los balances de costo de compra, márgenes de ganancia y recaudación global están protegidos y solo son visibles en el perfil de <strong>Dueña / Administradora</strong>.
         </p>
-        <button
-          onClick={onUnlockAdmin}
-          className="px-5 py-2.5 bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-xl font-semibold text-xs transition-colors shadow-sm inline-flex items-center gap-2"
-        >
-          <KeyRound className="w-4 h-4 text-amber-300" />
-          <span>Ingresar PIN de Dueña</span>
-        </button>
       </div>
     );
   }

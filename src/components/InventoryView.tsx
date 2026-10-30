@@ -159,25 +159,29 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            onClick={onOpenExcelModal}
-            className="px-3.5 py-2 text-xs font-semibold bg-emerald-800 text-white hover:bg-emerald-700 rounded-lg transition-colors shadow-2xs flex items-center gap-2 whitespace-nowrap"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>Cargar Pedido Agosto / Excel</span>
-          </button>
+          {userRole === 'admin' && (
+            <>
+              <button
+                onClick={onOpenExcelModal}
+                className="px-3.5 py-2 text-xs font-semibold bg-emerald-800 text-white hover:bg-emerald-700 rounded-lg transition-colors shadow-2xs flex items-center gap-2 whitespace-nowrap"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>Cargar Pedido Agosto / Excel</span>
+              </button>
 
-          <button
-            onClick={onOpenAddModal}
-            className="px-4 py-2 text-xs font-semibold tracking-wide uppercase bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nueva Joya / Modelo</span>
-          </button>
+              <button
+                onClick={onOpenAddModal}
+                className="px-4 py-2 text-xs font-semibold tracking-wide uppercase bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nueva Joya / Modelo</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {products.length <= 4 && (
+      {userRole === 'admin' && products.length <= 4 && (
         <div className="p-4 bg-gradient-to-r from-emerald-900 to-[#2d3d27] rounded-xl text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-400/30">
@@ -657,13 +661,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           >
                             <Camera className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => onOpenAdjustModal(product)}
-                            title="Ajustar stock rápido (+/-)"
-                            className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors"
-                          >
-                            <ArrowUpDown className="w-3.5 h-3.5" />
-                          </button>
+                          {userRole === 'admin' && (
+                            <button
+                              onClick={() => onOpenAdjustModal(product)}
+                              title="Ajustar stock rápido (+/-)"
+                              className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors"
+                            >
+                              <ArrowUpDown className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             onClick={() => onOpenTagModal(product)}
                             title="Imprimir etiquetas de precio / código"
@@ -671,20 +677,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           >
                             <Tag className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => onOpenEditModal(product)}
-                            title="Editar joya"
-                            className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors"
-                          >
-                            <Edit className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => onDeleteProduct(product.id)}
-                            title="Eliminar de inventario"
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {userRole === 'admin' && (
+                            <>
+                              <button
+                                onClick={() => onOpenEditModal(product)}
+                                title="Editar joya"
+                                className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => onDeleteProduct(product.id)}
+                                title="Eliminar de inventario"
+                                className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

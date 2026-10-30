@@ -4,17 +4,19 @@ import {
   Banknote, ArrowRightLeft, DollarSign, Sparkles, Check, 
   AlertCircle, Tag, User, Phone, CheckCircle2
 } from 'lucide-react';
-import { Product, Sale, SaleItem, PaymentMethod, CATEGORY_LABELS, MATERIAL_LABELS, PAYMENT_LABELS } from '../types/jewelry';
+import { Product, Sale, SaleItem, PaymentMethod, CATEGORY_LABELS, MATERIAL_LABELS, PAYMENT_LABELS, UserRole } from '../types/jewelry';
 import { formatMoney, StoreSettings } from '../utils/storage';
 
 interface PosViewProps {
   products: Product[];
-  onCompleteSale: (sale: Sale, updatedProducts: Product[]) => void;
+  userRole: UserRole;
+  onCompleteSale: (sale: Sale, updatedProducts: Product[]) => Promise<void>;
   settings: StoreSettings;
 }
 
 export const PosView: React.FC<PosViewProps> = ({
   products,
+  userRole,
   onCompleteSale,
   settings
 }) => {
@@ -32,6 +34,7 @@ export const PosView: React.FC<PosViewProps> = ({
   const [cashGiven, setCashGiven] = useState<string>('');
   const [transferRef, setTransferRef] = useState<string>('');
   const [cardInstallments, setCardInstallments] = useState<number>(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [mixedCash, setMixedCash] = useState<string>('');
   const [mixedTransfer, setMixedTransfer] = useState<string>('');
 
@@ -202,8 +205,8 @@ export const PosView: React.FC<PosViewProps> = ({
   };
 
   // Submit Sale
-  const handleFinalizeSale = () => {
-    if (cart.length === 0) return;
+  const handleFinalizeSale = async () => {
+    if (cart.length === 0 || isSubmitting) return;
 
     // Check cash amount if cash payment
     if (paymentMethod === 'efectivo' && cashNum > 0 && cashNum < cartTotal) {
@@ -223,6 +226,7 @@ export const PosView: React.FC<PosViewProps> = ({
       total: cartTotal,
       costTotal: cartCostTotal,
       netProfit: estimatedProfit,
+      priceTier: userRole === 'admin' ? priceTier : 'minorista',
       paymentMethod,
       paymentDetails: {
         cashAmount: paymentMethod === 'efectivo' ? (cashNum || cartTotal) : undefined,
@@ -263,8 +267,16 @@ export const PosView: React.FC<PosViewProps> = ({
       };
     });
 
-    onCompleteSale(newSale, updatedProducts);
-    handleClearCart();
+    setIsSubmitting(true);
+    try {
+      await onCompleteSale(newSale, updatedProducts);
+      handleClearCart();
+    } catch (error) {
+      console.error('Sale submission failed:', error);
+      alert('No se pudo registrar la venta. Revisa el stock y la conexión antes de intentarlo nuevamente.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -281,7 +293,8 @@ export const PosView: React.FC<PosViewProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center bg-stone-100 p-1 rounded-lg border border-stone-200 text-xs">
+          {userRole === 'admin' && (
+            <div className="flex items-center bg-stone-100 p-1 rounded-lg border border-stone-200 text-xs">
             <button
               type="button"
               onClick={() => handleSwitchPriceTier('minorista')}
@@ -304,7 +317,8 @@ export const PosView: React.FC<PosViewProps> = ({
             >
               Mayorista (Reventa)
             </button>
-          </div>
+            </div>
+          )}
           <div className="text-xs text-stone-500 hidden sm:block">
             <strong className="font-mono text-stone-800">{products.length} productos</strong>
           </div>
@@ -601,12 +615,14 @@ export const PosView: React.FC<PosViewProps> = ({
                     {formatMoney(cartTotal, settings.currencySymbol)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[11px] text-stone-500 pt-0.5">
-                  <span>Ganancia estimada de esta venta:</span>
-                  <span className="font-mono font-semibold text-emerald-700 tabular-nums">
-                    +{formatMoney(estimatedProfit, settings.currencySymbol)} ({estimatedMargin}%)
-                  </span>
-                </div>
+                {userRole === 'admin' && (
+                  <div className="flex justify-between text-[11px] text-stone-500 pt-0.5">
+                    <span>Ganancia estimada de esta venta:</span>
+                    <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                      +{formatMoney(estimatedProfit, settings.currencySymbol)} ({estimatedMargin}%)
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Payment Method Selector */}
@@ -716,10 +732,11 @@ export const PosView: React.FC<PosViewProps> = ({
               {/* Finalize Button */}
               <button
                 onClick={handleFinalizeSale}
+                disabled={isSubmitting}
                 className="w-full py-3 px-4 bg-stone-900 text-amber-100 hover:bg-stone-800 font-semibold text-xs tracking-wider uppercase rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 mt-2"
               >
                 <CheckCircle2 className="w-4 h-4 text-amber-400" />
-                <span>Cobrar y Emitir Comprobante ({formatMoney(cartTotal, settings.currencySymbol)})</span>
+                <span>{isSubmitting ? 'Registrando venta...' : `Cobrar y Emitir Comprobante (${formatMoney(cartTotal, settings.currencySymbol)})`}</span>
               </button>
 
             </div>

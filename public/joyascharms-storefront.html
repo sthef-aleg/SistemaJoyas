@@ -264,14 +264,14 @@
 
     // 1. Firebase Configuration for Sthefy Joyas
     const firebaseConfig = {
-      projectId: "reverberant-overview-501dl",
-      appId: "1:780922365540:web:62f3aacbef4683bad32171",
-      apiKey: "AIzaSyBuRbFjqg4VT9LDP57B8V51o26TcM1-zII",
-      authDomain: "reverberant-overview-501dl.firebaseapp.com"
+      projectId: "sthefyjoyasprod",
+      appId: "1:445365780859:web:7473d28dffee8b80463dde",
+      apiKey: "AIzaSyDnhRNcnIb0DTg-U5Tj_TZ7SfJ8lFye8Y8",
+      authDomain: "sthefyjoyasprod.firebaseapp.com"
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app, "ai-studio-sthefyjoyascontr-b78219b3-4b1d-4d71-83c2-47c9c728a9f0");
+    const db = getFirestore(app);
 
     // Store state
     let allProducts = [];

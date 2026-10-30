@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { 
   Product, Sale, ReturnRecord, ReturnReason, ReturnResolution, 
-  REASON_LABELS, CATEGORY_LABELS 
+  REASON_LABELS, CATEGORY_LABELS, UserRole
 } from '../types/jewelry';
 import { formatMoney, formatDate, StoreSettings } from '../utils/storage';
 
@@ -17,8 +17,9 @@ interface ReturnsViewProps {
     newReturn: ReturnRecord, 
     updatedProducts: Product[],
     updatedSales: Sale[]
-  ) => void;
+  ) => Promise<void>;
   settings: StoreSettings;
+  userRole: UserRole;
 }
 
 export const ReturnsView: React.FC<ReturnsViewProps> = ({
@@ -26,7 +27,8 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
   sales,
   returns,
   onRegisterReturn,
-  settings
+  settings,
+  userRole
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
@@ -53,6 +55,10 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     r.returnNumber.toLowerCase().includes(searchFilter.toLowerCase()) ||
     (r.customerName && r.customerName.toLowerCase().includes(searchFilter.toLowerCase()))
   );
+  const selectedSale = sales.find(sale => sale.id === selectedSaleId);
+  const returnableProducts = selectedSale
+    ? products.filter(product => selectedSale.items.some(item => item.productId === product.id))
+    : products;
 
   // When a sale is selected in the modal
   const handleSelectSale = (saleId: string) => {
@@ -116,8 +122,12 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     setFormError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (userRole === 'vendedor' && !selectedSaleId) {
+      setFormError('Selecciona la venta original para registrar la devolución.');
+      return;
+    }
     if (!selectedProductId) {
       setFormError('Por favor selecciona la joya que se devuelve.');
       return;
@@ -203,8 +213,13 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
       return s;
     });
 
-    onRegisterReturn(newReturnRecord, updatedProducts, updatedSales);
-    setIsModalOpen(false);
+    try {
+      await onRegisterReturn(newReturnRecord, updatedProducts, updatedSales);
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error('Return submission failed:', error);
+      setFormError('No se pudo registrar la devolución. Revisa la venta y el stock antes de intentarlo nuevamente.');
+    }
   };
 
   return (
@@ -419,7 +434,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
               {/* Step 1: Optional Link to Existing Sale */}
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">
-                  Venta Previa Asociada (Opcional):
+                  Venta Previa Asociada {userRole === 'admin' ? '(Opcional)' : '(Obligatoria)'}:
                 </label>
                 <select
                   value={selectedSaleId}
@@ -427,6 +442,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white outline-none"
                 >
                   <option value="">(Devolución sin comprobante registrado)</option>
+                  {userRole === 'admin' && <option value="">(Devolución sin comprobante registrado)</option>}
                   {sales.map(s => (
                     <option key={s.id} value={s.id}>
                       Ticket {s.ticketNumber} · {formatDate(s.date)} · {s.customerName || 'Cliente'} ({formatMoney(s.total, settings.currencySymbol)})
@@ -446,7 +462,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white outline-none"
                   required
                 >
-                  {products.map(p => (
+                  {returnableProducts.map(p => (
                     <option key={p.id} value={p.id}>
                       {p.sku} - {p.name} ({formatMoney(p.sellingPrice, settings.currencySymbol)})
                     </option>
