@@ -67,6 +67,7 @@ export default function App() {
   // Modals state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
+  const [initialProductPhotoUrl, setInitialProductPhotoUrl] = useState<string | null>(null);
 
   const [adjustModalProduct, setAdjustModalProduct] = useState<Product | null>(null);
   const [tagModalProduct, setTagModalProduct] = useState<Product | null>(null);
@@ -508,10 +509,17 @@ export default function App() {
             products={visibleProducts}
             onOpenAddModal={() => {
               setProductToEdit(null);
+              setInitialProductPhotoUrl(null);
+              setIsProductModalOpen(true);
+            }}
+            onSelectStoragePhoto={(photoUrl) => {
+              setProductToEdit(null);
+              setInitialProductPhotoUrl(photoUrl);
               setIsProductModalOpen(true);
             }}
             onOpenEditModal={(prod) => {
               setProductToEdit(prod);
+              setInitialProductPhotoUrl(null);
               setIsProductModalOpen(true);
             }}
             onOpenAdjustModal={(prod) => setAdjustModalProduct(prod)}
@@ -601,9 +609,13 @@ export default function App() {
       {userRole && (
         <ProductModal
           isOpen={isProductModalOpen}
-          onClose={() => setIsProductModalOpen(false)}
+          onClose={() => {
+            setIsProductModalOpen(false);
+            setInitialProductPhotoUrl(null);
+          }}
           onSave={handleSaveProduct}
           productToEdit={productToEdit}
+          initialPhotoUrl={initialProductPhotoUrl}
           defaultMinStock={settings.defaultMinStock}
           userRole={userRole}
         />

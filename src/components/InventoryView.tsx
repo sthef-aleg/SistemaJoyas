@@ -16,6 +16,7 @@ const hasAllProductPhotos = (product: Product) => product.colorVariants?.length
 interface InventoryViewProps {
   products: Product[];
   onOpenAddModal: () => void;
+  onSelectStoragePhoto: (photoUrl: string) => void;
   onOpenEditModal: (product: Product) => void;
   onOpenAdjustModal: (product: Product) => void;
   onOpenTagModal: (product: Product) => void;
@@ -29,6 +30,7 @@ interface InventoryViewProps {
 export const InventoryView: React.FC<InventoryViewProps> = ({
   products,
   onOpenAddModal,
+  onSelectStoragePhoto,
   onOpenEditModal,
   onOpenAdjustModal,
   onOpenTagModal,
@@ -190,7 +192,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       </div>
 
-      <InventoryFirebaseGallery />
+      <InventoryFirebaseGallery products={products} onSelectPhoto={onSelectStoragePhoto} />
 
       {userRole === 'admin' && products.length <= 4 && (
         <div className="p-4 bg-gradient-to-r from-emerald-900 to-[#2d3d27] rounded-xl text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">

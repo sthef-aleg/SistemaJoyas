@@ -9,6 +9,7 @@ interface ProductModalProps {
   onClose: () => void;
   onSave: (product: Product) => void | Promise<void>;
   productToEdit?: Product | null;
+  initialPhotoUrl?: string | null;
   defaultMinStock: number;
   userRole?: UserRole;
 }
@@ -20,6 +21,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onClose,
   onSave,
   productToEdit,
+  initialPhotoUrl,
   defaultMinStock,
   userRole = 'admin'
 }) => {
@@ -93,7 +95,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSupplier('Distribuidora Joyas');
       setWaterproof(true);
       setHypoallergenic(true);
-      setProductImages([]);
+      setProductImages(initialPhotoUrl ? [initialPhotoUrl] : []);
     }
     setIsProcessingImages(false);
     setIsPhotoLibraryOpen(false);
@@ -102,7 +104,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setPhotoLibraryPageToken(null);
     setIsSaving(false);
     setError('');
-  }, [productToEdit, isOpen, defaultMinStock]);
+  }, [productToEdit, initialPhotoUrl, isOpen, defaultMinStock]);
 
   // Recalculate total stock if hasSizes is active
   useEffect(() => {

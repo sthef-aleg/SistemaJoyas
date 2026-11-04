@@ -1,8 +1,17 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Product } from '../types/jewelry';
 import { listUploadedProductPhotos, StoredProductPhoto } from '../utils/firestoreService';
 
-export const InventoryFirebaseGallery: React.FC = () => {
+interface InventoryFirebaseGalleryProps {
+  products: Product[];
+  onSelectPhoto: (photoUrl: string) => void;
+}
+
+export const InventoryFirebaseGallery: React.FC<InventoryFirebaseGalleryProps> = ({
+  products,
+  onSelectPhoto
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -32,6 +41,13 @@ export const InventoryFirebaseGallery: React.FC = () => {
     if (opening && !hasLoaded) void loadPhotos(true);
   };
 
+  const associatedPhotoUrls = new Set(products.flatMap(product => [
+    product.imageUrl,
+    ...(product.imageUrls || []),
+    ...(product.colorVariants || []).flatMap(variant => variant.photos || [])
+  ].filter((url): url is string => Boolean(url))));
+  const unassignedPhotos = photos.filter(photo => !associatedPhotoUrls.has(photo.url));
+
   return (
     <section className="rounded-xl border border-stone-200 bg-white shadow-2xs">
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -41,7 +57,7 @@ export const InventoryFirebaseGallery: React.FC = () => {
             Galería de Firebase Storage
           </h2>
           <p className="mt-1 text-xs text-stone-500">
-            Consulta las fotos cargadas. Verlas aquí no las asigna a ningún producto.
+            Selecciona una foto para abrir una nueva joya. Al guardarla, dejará de aparecer aquí; el archivo se conserva en Firebase.
           </p>
         </div>
         <button
@@ -76,11 +92,20 @@ export const InventoryFirebaseGallery: React.FC = () => {
               <Loader2 className="h-4 w-4 animate-spin" />
               Cargando fotos de Firebase Storage...
             </div>
-          ) : photos.length > 0 ? (
+          ) : unassignedPhotos.length > 0 ? (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                {photos.map(photo => (
-                  <figure key={photo.url} className="overflow-hidden rounded-lg border border-stone-200 bg-stone-50">
+                {unassignedPhotos.map(photo => (
+                  <button
+                    key={photo.url}
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      onSelectPhoto(photo.url);
+                    }}
+                    aria-label={`Crear nueva joya con la foto ${photo.name}`}
+                    className="overflow-hidden rounded-lg border border-stone-200 bg-stone-50 text-left transition-shadow hover:border-amber-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+                  >
                     <div className="aspect-square bg-white">
                       <img
                         src={photo.url}
@@ -89,15 +114,16 @@ export const InventoryFirebaseGallery: React.FC = () => {
                         className="h-full w-full object-contain"
                       />
                     </div>
-                    <figcaption className="truncate border-t border-stone-200 px-2 py-1.5 text-[10px] text-stone-600" title={photo.name}>
-                      {photo.name}
-                    </figcaption>
-                  </figure>
+                    <div className="border-t border-stone-200 px-2 py-1.5">
+                      <p className="truncate text-[10px] text-stone-600" title={photo.name}>{photo.name}</p>
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-800">Usar en Nueva Joya</p>
+                    </div>
+                  </button>
                 ))}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] text-stone-500" aria-live="polite">
-                  {photos.length} fotos cargadas en esta galería
+                  {unassignedPhotos.length} fotos pendientes de asignar
                 </span>
                 {nextPageToken && (
                   <button
@@ -113,9 +139,22 @@ export const InventoryFirebaseGallery: React.FC = () => {
               </div>
             </>
           ) : hasLoaded ? (
-            <p className="py-8 text-center text-xs text-stone-500">
-              No se encontraron fotos compatibles en la carpeta principal de Firebase Storage.
-            </p>
+            <div className="py-6 text-center">
+              <p className="text-xs text-stone-500">
+                No hay fotos pendientes de asignar en esta página de Firebase Storage.
+              </p>
+              {nextPageToken && (
+                <button
+                  type="button"
+                  onClick={() => void loadPhotos()}
+                  disabled={isLoading}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Cargar más fotos
+                </button>
+              )}
+            </div>
           ) : null}
         </div>
       )}
