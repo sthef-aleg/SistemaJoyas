@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, AlertCircle } from 'lucide-react';
+import { X, Check, AlertCircle, Camera, Trash2 } from 'lucide-react';
 import { Product, ProductColorVariant, JewelryCategory, JewelryMaterial, RingSizeStock, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
+import { compressImageFile } from '../utils/imageCompressor';
 
 interface ProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (product: Product) => void;
+  onSave: (product: Product) => void | Promise<void>;
   productToEdit?: Product | null;
   defaultMinStock: number;
   userRole?: UserRole;
@@ -39,6 +40,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [supplier, setSupplier] = useState('');
   const [waterproof, setWaterproof] = useState(true);
   const [hypoallergenic, setHypoallergenic] = useState(true);
+  const [productImages, setProductImages] = useState<string[]>([]);
+  const [isProcessingImages, setIsProcessingImages] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -62,6 +66,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSupplier(productToEdit.supplier || '');
       setWaterproof(productToEdit.waterproof ?? true);
       setHypoallergenic(productToEdit.hypoallergenic ?? true);
+      setProductImages(productToEdit.imageUrls?.length
+        ? productToEdit.imageUrls
+        : productToEdit.imageUrl ? [productToEdit.imageUrl] : []);
     } else {
       // Default new product
       setSku(`JOY-${Date.now().toString().slice(-4)}`);
@@ -80,7 +87,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSupplier('Distribuidora Joyas');
       setWaterproof(true);
       setHypoallergenic(true);
+      setProductImages([]);
     }
+    setIsProcessingImages(false);
+    setIsSaving(false);
     setError('');
   }, [productToEdit, isOpen, defaultMinStock]);
 
@@ -140,8 +150,39 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setSku(`${matCode}-${catCode}-${rand}`);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSelectImages = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (files.length === 0) return;
+
+    const remainingSlots = 10 - productImages.length;
+    if (files.length > remainingSlots) {
+      setError('Puedes agregar hasta 10 fotos por producto.');
+      return;
+    }
+    if (files.some(file => !file.type.startsWith('image/'))) {
+      setError('Selecciona solo archivos de imagen.');
+      return;
+    }
+
+    setError('');
+    setIsProcessingImages(true);
+    try {
+      const compressedImages = await Promise.all(
+        files.map(file => compressImageFile(file, 1600, 0.9))
+      );
+      setProductImages(current => [...current, ...compressedImages]);
+    } catch (imageError) {
+      console.error('Could not prepare product images:', imageError);
+      setError(imageError instanceof Error ? imageError.message : 'No se pudieron preparar las imágenes.');
+    } finally {
+      setIsProcessingImages(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving || isProcessingImages) return;
     if (!name.trim()) {
       setError('Por favor ingrese el nombre de la joya.');
       return;
@@ -191,8 +232,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           photos: variant.photos || []
         }))
         : undefined,
-      imageUrl: colorVariants[0]?.photos[0] || productToEdit?.imageUrl,
-      imageUrls: productToEdit?.imageUrls,
+      imageUrl: productImages[0] || colorVariants[0]?.photos[0],
+      imageUrls: productImages,
       description: description.trim(),
       supplier: supplier.trim(),
       waterproof,
@@ -201,8 +242,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       updatedAt: new Date().toISOString()
     };
 
-    onSave(newProduct);
-    onClose();
+    setIsSaving(true);
+    setError('');
+    try {
+      await onSave(newProduct);
+      onClose();
+    } catch (saveError) {
+      console.error('Could not save product:', saveError);
+      setError(saveError instanceof Error
+        ? saveError.message
+        : 'No se pudo guardar la joya. Verifica la conexión e intenta nuevamente.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -581,9 +633,54 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               />
             </div>
 
-            <p className="text-[11px] text-stone-500">
-              Guarda primero la joya; después podrás agregar varias fotos por color desde el botón de cámara en Inventario.
-            </p>
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700">Fotos del producto</label>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Agrega fotos para reconocer el artículo mientras completas sus datos.
+                  </p>
+                </div>
+                <label className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                  isProcessingImages
+                    ? 'cursor-wait border-stone-200 bg-stone-100 text-stone-400'
+                    : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                }`}>
+                  <Camera className="h-4 w-4" />
+                  {isProcessingImages ? 'Preparando...' : 'Agregar fotos'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={isProcessingImages || isSaving || productImages.length >= 10}
+                    onChange={event => void handleSelectImages(event)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+              {productImages.length > 0 ? (
+                <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
+                  {productImages.map((image, index) => (
+                    <div key={`${index}-${image.slice(0, 32)}`} className="group relative aspect-square overflow-hidden rounded-lg border border-stone-200 bg-stone-50">
+                      <img src={image} alt={`Foto ${index + 1} del producto`} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setProductImages(current => current.filter((_, imageIndex) => imageIndex !== index))}
+                        disabled={isSaving}
+                        aria-label={`Quitar foto ${index + 1}`}
+                        className="absolute right-1 top-1 rounded-md bg-white/95 p-1.5 text-rose-700 shadow-sm transition-colors hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-3 flex min-h-24 items-center justify-center rounded-lg border border-dashed border-stone-300 bg-stone-50 text-xs text-stone-400">
+                  Todavía no agregaste fotos
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Properties Checkbox */}
@@ -613,16 +710,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={isSaving || isProcessingImages}
               className="px-4 py-2 text-xs font-medium text-stone-600 hover:text-stone-800 rounded-lg hover:bg-stone-100 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-semibold tracking-wide bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2"
+              disabled={isSaving || isProcessingImages}
+              className="px-5 py-2 text-xs font-semibold tracking-wide bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2 disabled:cursor-wait disabled:opacity-60"
             >
               <Check className="w-4 h-4" />
-              <span>{productToEdit ? 'Guardar Cambios' : 'Registrar Joya'}</span>
+              <span>{isSaving ? 'Guardando...' : productToEdit ? 'Guardar Cambios' : 'Registrar Joya'}</span>
             </button>
           </div>
         </form>

@@ -231,23 +231,48 @@ export default function App() {
   const handleSaveProduct = async (savedProduct: Product) => {
     if (!userRole || (userRole === 'vendedor' && visibleProducts.some(p => p.id === savedProduct.id))) return;
     const previousProducts = visibleProducts;
+    const productImageUrls = savedProduct.imageUrls?.length
+      ? savedProduct.imageUrls
+      : savedProduct.imageUrl ? [savedProduct.imageUrl] : [];
+    const publicImageUrls = productImageUrls.filter(url => !url.startsWith('data:'));
+    const productToSync = {
+      ...savedProduct,
+      imageUrl: publicImageUrls[0] || '',
+      imageUrls: publicImageUrls
+    };
     let updated: Product[];
     const exists = visibleProducts.some(p => p.id === savedProduct.id);
     if (exists) {
-      updated = visibleProducts.map(p => p.id === savedProduct.id ? savedProduct : p);
+      updated = visibleProducts.map(p => p.id === savedProduct.id ? productToSync : p);
     } else {
-      updated = [savedProduct, ...visibleProducts];
+      updated = [productToSync, ...visibleProducts];
     }
     setProducts(updated);
 
     try {
-      await syncProduct(savedProduct, userRole);
-      saveStoredProducts(updated);
+      await syncProduct(productToSync, userRole);
+      const syncedPhotos = await syncProductPhotos(
+        savedProduct.id,
+        null,
+        productImageUrls,
+        userRole
+      );
+      const savedProductWithPhotos = {
+        ...productToSync,
+        imageUrl: syncedPhotos.imageUrl,
+        imageUrls: syncedPhotos.imageUrls
+      };
+      const savedProducts = updated.map(product =>
+        product.id === savedProduct.id ? savedProductWithPhotos : product
+      );
+      setProducts(savedProducts);
+      saveStoredProducts(savedProducts);
     } catch (e) {
       console.error('Error syncing product to cloud:', e);
       setProducts(previousProducts);
       saveStoredProducts(previousProducts);
       setDataError('No se pudo guardar el producto. Verifica los permisos y la conexión.');
+      throw new Error('No se pudo guardar la joya o sus fotos. Verifica la conexión e intenta nuevamente.');
     }
   };
 
