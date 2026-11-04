@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Check, ArrowUpRight, ArrowDownRight, Package } from 'lucide-react';
 import { Product, StockAdjustment } from '../types/jewelry';
 
@@ -19,10 +19,16 @@ export const QuickAdjustModal: React.FC<QuickAdjustModalProps> = ({
   const [quantity, setQuantity] = useState<number>(5);
   const [reason, setReason] = useState<StockAdjustment['reason']>('recepcion_compra');
   const [note, setNote] = useState('');
+  const [selectedColorVariantId, setSelectedColorVariantId] = useState('');
+
+  useEffect(() => {
+    setSelectedColorVariantId(product?.colorVariants?.[0]?.id || '');
+  }, [product?.id]);
 
   if (!isOpen || !product) return null;
 
-  const currentStock = product.stock;
+  const selectedColorVariant = product.colorVariants?.find(variant => variant.id === selectedColorVariantId);
+  const currentStock = selectedColorVariant?.stock ?? product.stock;
   let newStock = currentStock;
 
   if (adjustType === 'add') {
@@ -41,6 +47,8 @@ export const QuickAdjustModal: React.FC<QuickAdjustModalProps> = ({
     const adjustmentRecord: StockAdjustment = {
       id: `adj-${Date.now()}`,
       productId: product.id,
+      colorVariantId: selectedColorVariant?.id,
+      color: selectedColorVariant?.color,
       productName: product.name,
       sku: product.sku,
       date: new Date().toISOString(),
@@ -51,9 +59,17 @@ export const QuickAdjustModal: React.FC<QuickAdjustModalProps> = ({
       note: note.trim()
     };
 
+    const updatedColorVariants = selectedColorVariant
+      ? product.colorVariants?.map(variant => variant.id === selectedColorVariant.id
+        ? { ...variant, stock: newStock }
+        : variant)
+      : product.colorVariants;
     const updatedProduct: Product = {
       ...product,
-      stock: newStock,
+      stock: selectedColorVariant && updatedColorVariants
+        ? updatedColorVariants.reduce((total, variant) => total + variant.stock, 0)
+        : newStock,
+      colorVariants: updatedColorVariants,
       updatedAt: new Date().toISOString()
     };
 
@@ -86,8 +102,22 @@ export const QuickAdjustModal: React.FC<QuickAdjustModalProps> = ({
           <div>
             <span className="text-[11px] font-mono text-stone-500 uppercase">{product.sku}</span>
             <p className="font-medium text-stone-900 text-sm">{product.name}</p>
+            {product.colorVariants && product.colorVariants.length > 0 && (
+              <label className="block mt-2 text-xs font-medium text-stone-700">
+                Color que se ajusta
+                <select
+                  value={selectedColorVariantId}
+                  onChange={event => setSelectedColorVariantId(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+                >
+                  {product.colorVariants.map(variant => (
+                    <option key={variant.id} value={variant.id}>{variant.color} · {variant.stock} u.</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <p className="text-xs text-stone-500 mt-0.5">
-              Stock actual: <strong className="font-mono text-stone-800">{currentStock} u.</strong>
+              Stock actual{selectedColorVariant ? ` (${selectedColorVariant.color})` : ''}: <strong className="font-mono text-stone-800">{currentStock} u.</strong>
             </p>
           </div>
 

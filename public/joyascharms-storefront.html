@@ -37,12 +37,63 @@
     .gold-shimmer {
       background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #f59e0b 100%);
     }
+    :root {
+      --rose: #bd7188;
+      --rose-soft: #f8e9ed;
+      --olive: #354c3c;
+      --olive-dark: #23362c;
+      --gold: #c59b4a;
+      --paper: #fcf8f6;
+    }
+    body { background: var(--paper); }
+    #announcement-bar { background: var(--olive-dark); border-color: #526653; }
+    #store-header { background: var(--olive); border-color: #71806d; }
+    #store-header .brand-mark { background: var(--rose); border-color: #f5d9de; }
+    #store-header .brand-name { color: #f9dce4; }
+    #store-header .brand-caption { color: #f1d39d; }
+    #store-hero {
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(210, 145, 161, .32), transparent 35%),
+        linear-gradient(125deg, #354c3c 0%, #263a30 68%, #3b4937 100%);
+      border-color: #69775f;
+    }
+    #store-hero h1 { max-width: 760px; margin-inline: auto; }
+    .store-eyebrow { color: #f4dba6; background: rgba(197, 155, 74, .15); border-color: rgba(226, 190, 123, .5); }
+    #catalog-tools { border-color: #eadde0; box-shadow: 0 14px 40px rgba(66, 49, 47, .06); }
+    #search-input:focus { --tw-ring-color: var(--rose); border-color: var(--rose); }
+    #category-pills button { border-radius: 999px; }
+    .product-card { border-color: #ecdee1; box-shadow: 0 5px 20px rgba(67, 45, 50, .045); }
+    .product-card:hover { border-color: #d7b3bd; box-shadow: 0 18px 34px rgba(67, 45, 50, .12); transform: translateY(-3px); }
+    .product-card .product-image { background: linear-gradient(145deg, #f7e9ec, #f7f1e7); }
+    .product-card .product-name:hover { color: var(--rose); }
+    .product-card .product-price { color: var(--olive); }
+    .product-card .product-add {
+      min-height: 42px; border: 1px solid var(--olive); border-radius: 12px;
+      background: var(--olive); color: white; transition: .2s ease;
+    }
+    .product-card .product-add:hover { background: var(--olive-dark); transform: translateY(-1px); }
+    .product-card .product-add:disabled { background: #e7e1df; border-color: #e7e1df; color: #817a77; }
+    .pill-selected { background: var(--olive) !important; color: #fff !important; border-color: var(--olive) !important; }
+    .action-gold { background: var(--gold); color: #251f17; }
+    .action-gold:hover { background: #d4ae69; }
+    #cart-bar {
+      background: rgba(35, 54, 44, .97); color: white; border-color: rgba(255,255,255,.16);
+      box-shadow: 0 16px 50px rgba(24, 35, 29, .25); backdrop-filter: blur(14px);
+    }
+    #cart-panel-backdrop { background: rgba(25, 34, 29, .55); backdrop-filter: blur(3px); }
+    #cart-panel { border-color: #eadde0; }
+    .cart-qty-button { width: 34px; height: 34px; border-radius: 10px; background: #f7edef; color: #744655; font-weight: 700; }
+    .cart-qty-button:hover { background: #efdde2; }
+    .accessible-focus:focus-visible { outline: 3px solid #d5ad63; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body class="bg-[#fafaf8] text-stone-800 font-sans min-h-screen flex flex-col">
 
   <!-- Top Announcement Bar -->
-  <div class="bg-brand-oliveDark text-stone-200 text-xs py-2 px-4 border-b border-brand-olive text-center flex items-center justify-center gap-3">
+  <div id="announcement-bar" class="bg-brand-oliveDark text-stone-200 text-xs py-2 px-4 border-b border-brand-olive text-center flex items-center justify-center gap-3">
     <span class="inline-flex items-center gap-1.5 font-medium text-amber-300">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
       Stock y Precios Actualizados en Vivo
@@ -54,19 +105,19 @@
   </div>
 
   <!-- Header Navigation -->
-  <header class="sticky top-0 z-30 bg-brand-olive text-stone-100 shadow-md border-b border-[#3b4f33]">
+  <header id="store-header" class="sticky top-0 z-30 bg-brand-olive text-stone-100 shadow-md border-b border-[#3b4f33]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20 gap-4">
         
         <!-- Logo & Brand Name -->
         <a href="#" class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-full bg-[#45583b] border-2 border-pink-300/60 overflow-hidden flex items-center justify-center shadow-inner">
+          <div class="brand-mark w-12 h-12 rounded-full bg-[#45583b] border-2 border-pink-300/60 overflow-hidden flex items-center justify-center shadow-inner">
             <span class="font-serif text-2xl font-bold text-pink-200">SJ</span>
           </div>
           <div>
             <div class="flex items-baseline gap-2">
-              <span class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-pink-200">Sthefy</span>
-              <span class="font-serif text-xs uppercase tracking-widest text-amber-300 font-semibold">Joyas en Acero</span>
+              <span class="brand-name font-serif text-2xl sm:text-3xl font-bold tracking-tight text-pink-200">Sthefy</span>
+              <span class="brand-caption font-serif text-xs uppercase tracking-widest text-amber-300 font-semibold">Joyas en Acero</span>
             </div>
             <p class="text-[11px] text-stone-300/80">joyascharms.online · Catálogo Oficial</p>
           </div>
@@ -75,7 +126,7 @@
         <!-- Contact & WhatsApp CTA -->
         <div class="flex items-center gap-3">
           <a id="btn-whatsapp-header" href="https://wa.me/595981123456" target="_blank" rel="noopener noreferrer" 
-             class="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition-all hover:scale-105">
+             class="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition-all hover:scale-105 accessible-focus">
             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
             <span class="hidden sm:inline">Atención por WhatsApp</span>
             <span class="sm:hidden">WhatsApp</span>
@@ -86,31 +137,39 @@
   </header>
 
   <!-- Hero Banner -->
-  <section class="bg-gradient-to-b from-[#2d3d27] to-[#1e2a1a] text-stone-100 py-12 px-4 border-b border-[#3b4f33]">
+  <section id="store-hero" class="bg-gradient-to-b from-[#2d3d27] to-[#1e2a1a] text-stone-100 py-12 px-4 border-b border-[#3b4f33]">
     <div class="max-w-4xl mx-auto text-center space-y-4">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 text-xs font-semibold">
-        ✨ Colección Actualizada · Acero Quirúrgico 316L
+      <div class="store-eyebrow inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold">
+        ✨ Detalles que te acompañan todos los días
       </div>
       <h1 class="font-serif text-3xl sm:text-5xl font-bold text-pink-100 tracking-tight leading-tight">
-        Joyas que no se manchan ni pierden el brillo
+        Un brillo especial, elegido por vos
       </h1>
       <p class="text-stone-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-        Resistentes al agua, sudor y perfumes. Hipoalergénicas para uso diario. Consulta disponibilidad inmediata o solicita tu pedido con entrega a domicilio.
+        Explorá la colección, elegí tus favoritas y armá tu pedido en unos simples pasos. Acero quirúrgico y bijouterie fina para regalar o regalarte.
       </p>
 
       <!-- Live Sync Indicator Badge -->
       <div class="pt-2 flex items-center justify-center gap-2 text-xs text-stone-300">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-        <span id="sync-status-text">Conectando con base de datos en tiempo real...</span>
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="sync-status-text" aria-live="polite">Conectando con base de datos en tiempo real...</span>
       </div>
     </div>
   </section>
 
   <!-- Main Catalog Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div>
+        <p class="text-[11px] uppercase tracking-[.2em] text-rose-700 font-semibold">Colección Sthefy</p>
+        <h2 class="font-serif text-2xl sm:text-3xl text-[#354c3c] mt-1">Encontrá tu próxima favorita</h2>
+        <p class="text-sm text-stone-600 mt-1">Tocá “Agregar” en todas las que te gusten; después revisá tu selección.</p>
+      </div>
+      <a href="#products-grid" class="text-xs font-semibold text-[#354c3c] underline underline-offset-4 accessible-focus">Explorar productos ↓</a>
+    </div>
     
     <!-- Filter and Search Bar -->
-    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-stone-200/80 space-y-4">
+    <div id="catalog-tools" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-stone-200/80 space-y-4">
       
       <!-- Search Input + Stock toggle -->
       <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -122,19 +181,20 @@
             type="text" 
             id="search-input"
             placeholder="Buscar por nombre, código SKU o material..." 
+            aria-label="Buscar joyas por nombre, código o material"
             class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm transition-all bg-stone-50/50"
           >
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
           <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
-            <input type="checkbox" id="only-stock-checkbox" class="w-4 h-4 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500">
+            <input type="checkbox" id="only-stock-checkbox" class="w-4 h-4 accent-[#354c3c] rounded border-stone-300">
             <span>Solo en stock</span>
           </label>
 
           <span class="text-stone-300 hidden sm:inline">|</span>
 
-          <span id="product-count-badge" class="text-xs text-stone-500 font-medium">
+          <span id="product-count-badge" class="text-xs text-stone-500 font-medium" aria-live="polite">
             Cargando joyas...
           </span>
         </div>
@@ -185,8 +245,48 @@
 
   </main>
 
+  <button id="cart-bar" type="button" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[420px] z-40 rounded-2xl border px-4 py-3.5 flex items-center justify-between gap-4 text-left accessible-focus" aria-label="Abrir mi selección">
+    <span class="flex items-center gap-3">
+      <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center" aria-hidden="true">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l2.2 11.2a2 2 0 002 1.6h8.9a2 2 0 002-1.6L22 7H6M10 21h.01M18 21h.01"/></svg>
+      </span>
+      <span>
+        <span class="block text-sm font-bold">Mi selección</span>
+        <span id="cart-summary-count" class="block text-[11px] text-white/70">0 artículos</span>
+      </span>
+    </span>
+    <span class="flex items-center gap-3">
+      <span id="cart-summary-total" class="font-semibold text-sm"></span>
+      <span class="w-8 h-8 rounded-full action-gold flex items-center justify-center font-bold" aria-hidden="true">→</span>
+    </span>
+  </button>
+
+  <div id="cart-panel-backdrop" class="hidden fixed inset-0 z-50 items-stretch justify-end" role="presentation">
+    <section id="cart-panel" class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+      <div class="p-5 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-[.18em] text-rose-700 font-semibold">Tu pedido</p>
+          <h2 id="cart-title" class="font-serif text-2xl text-stone-900">Mi selección</h2>
+        </div>
+        <button id="cart-close" type="button" class="w-10 h-10 rounded-full bg-stone-100 hover:bg-rose-50 text-stone-700 accessible-focus" aria-label="Cerrar selección">✕</button>
+      </div>
+      <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+      <div class="p-5 border-t border-stone-200 space-y-3 bg-[#fcf8f6]">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-stone-600">Total estimado</span>
+          <strong id="cart-panel-total" class="text-lg text-[#354c3c]"></strong>
+        </div>
+        <p id="cart-validation-message" class="hidden text-xs text-rose-700" role="alert"></p>
+        <button id="cart-whatsapp" type="button" class="w-full py-3.5 rounded-xl bg-[#354c3c] hover:bg-[#23362c] text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed accessible-focus">
+          Continuar pedido por WhatsApp
+        </button>
+        <p class="text-[11px] text-center text-stone-500">Confirmaremos disponibilidad y entrega antes de finalizar.</p>
+      </div>
+    </section>
+  </div>
+
   <!-- Product Detail Modal -->
-  <div id="product-modal" class="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs hidden items-center justify-center p-4">
+  <div id="product-modal" class="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs hidden items-center justify-center p-4" role="presentation">
     <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-stone-200 flex flex-col max-h-[90vh]">
       <div class="relative bg-stone-100 aspect-square max-h-80 flex items-center justify-center overflow-hidden">
         <img id="modal-image" src="" alt="" class="w-full h-full object-contain">
@@ -226,12 +326,25 @@
           </div>
         </div>
 
-        <!-- WhatsApp Buy Button -->
-        <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" 
-           class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+        <div id="modal-size-field" class="hidden space-y-1.5">
+          <label for="modal-size-select" class="text-xs font-semibold text-stone-700">Elegí el talle</label>
+          <select id="modal-size-select" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300 accessible-focus"></select>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-xs text-stone-600">Cantidad</span>
+          <div class="flex items-center gap-3">
+            <button id="modal-qty-minus" type="button" class="cart-qty-button accessible-focus" aria-label="Quitar una unidad">−</button>
+            <span id="modal-qty-value" class="min-w-5 text-center font-semibold tabular-nums">1</span>
+            <button id="modal-qty-plus" type="button" class="cart-qty-button accessible-focus" aria-label="Agregar una unidad">+</button>
+          </div>
+        </div>
+        <p id="modal-cart-feedback" class="hidden text-xs text-emerald-800" role="status"></p>
+        <!-- Add selected product to cart -->
+        <button id="modal-add-btn" type="button"
+           class="w-full py-3.5 rounded-xl bg-[#354c3c] hover:bg-[#23362c] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all accessible-focus">
           <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-          <span>Pedir esta Joya por WhatsApp</span>
-        </a>
+          <span>Agregar a mi selección</span>
+        </button>
       </div>
     </div>
   </div>
@@ -278,6 +391,9 @@
     let selectedCategory = 'todos';
     let searchQuery = '';
     let onlyInStock = false;
+    let activeProductId = null;
+    let modalQuantity = 1;
+    const cart = new Map();
     const whatsappPhone = '595981123456'; // Número de WhatsApp para pedidos
 
     const categoryLabels = {
@@ -308,6 +424,41 @@
       return '₲ ' + Math.round(amount).toLocaleString('es-PY');
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function safeImageUrl(value) {
+      const url = String(value || '');
+      return /^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(url)
+        ? url
+        : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=700&q=85';
+    }
+
+    function stockFor(product, size = '') {
+      if (product.hasSizes && Array.isArray(product.sizes)) {
+        return Number(product.sizes.find(item => item.size === size)?.stock) || 0;
+      }
+      return Number(product.stock) || 0;
+    }
+
+    function cartKey(productId, size = '') {
+      return `${productId}::${size}`;
+    }
+
+    function cartItemCount() {
+      return [...cart.values()].reduce((total, item) => total + item.quantity, 0);
+    }
+
+    function cartTotal() {
+      return [...cart.values()].reduce((total, item) => {
+        const product = allProducts.find(current => current.id === item.productId);
+        return total + (product ? Number(product.sellingPrice) * item.quantity : 0);
+      }, 0);
+    }
+
     // Render Categories
     function renderCategories() {
       const pillsContainer = document.getElementById('category-pills');
@@ -319,7 +470,7 @@
         counts[p.category] = (counts[p.category] || 0) + 1;
       });
 
-      const categoriesToShow = ['todos', 'anillos', 'collares', 'aros', 'pulseras', 'tobilleras', 'dijes', 'sets'];
+      const categoriesToShow = ['todos', 'anillos', 'collares', 'aros', 'pulseras', 'tobilleras', 'dijes', 'sets', 'relojes', 'accesorios'];
 
       categoriesToShow.forEach(cat => {
         const count = counts[cat] || 0;
@@ -327,10 +478,10 @@
         const isSelected = selectedCategory === cat;
         btn.className = `px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
           isSelected 
-            ? 'bg-brand-olive text-amber-300 shadow-sm border border-brand-oliveLight' 
+            ? 'bg-brand-olive text-amber-300 shadow-sm border border-brand-oliveLight pill-selected'
             : 'bg-stone-100 text-stone-600 hover:bg-stone-200 hover:text-stone-900 border border-transparent'
         }`;
-        btn.innerHTML = `<span>${categoryLabels[cat] || cat}</span> <span class="text-[10px] opacity-70">(${count})</span>`;
+        btn.innerHTML = `<span>${escapeHtml(categoryLabels[cat] || cat)}</span> <span class="text-[10px] opacity-70">(${count})</span>`;
         btn.onclick = () => {
           selectedCategory = cat;
           renderCategories();
@@ -341,7 +492,7 @@
     }
 
     // Render Product Cards
-    function renderProducts() {
+    function renderLegacyProducts() {
       const grid = document.getElementById('products-grid');
       const emptyState = document.getElementById('empty-state');
       const countBadge = document.getElementById('product-count-badge');
@@ -458,32 +609,207 @@
       }).join('');
     }
 
-    // Modal Details Opener
-    window.openProductModal = function(id) {
-      const p = allProducts.find(item => item.id === id);
-      if (!p) return;
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      const emptyState = document.getElementById('empty-state');
+      const countBadge = document.getElementById('product-count-badge');
+      const filtered = allProducts.filter(product => {
+        if (selectedCategory !== 'todos' && product.category !== selectedCategory) return false;
+        if (onlyInStock && Number(product.stock) <= 0) return false;
+        const query = searchQuery.trim().toLowerCase();
+        return !query || [product.name, product.sku, product.material]
+          .some(value => String(value || '').toLowerCase().includes(query));
+      });
 
-      document.getElementById('modal-image').src = p.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=500&q=80';
-      document.getElementById('modal-sku').textContent = `CÓDIGO: ${p.sku}`;
-      document.getElementById('modal-name').textContent = p.name;
-      document.getElementById('modal-price').textContent = formatMoney(p.sellingPrice);
-      document.getElementById('modal-category-badge').textContent = categoryLabels[p.category] || p.category;
-      document.getElementById('modal-material').textContent = materialLabels[p.material] || 'Acero Quirúrgico 316L';
-      document.getElementById('modal-description').textContent = p.description || 'Pieza forjada en acero quirúrgico 316L hipoalergénico. Resiste el agua dulce, salada, perfumes y cremas sin oscurecerse ni irritar la piel.';
-
-      const stockBadge = document.getElementById('modal-stock-badge');
-      if (p.stock > 0) {
-        stockBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${p.stock} disponibles</span>`;
-      } else {
-        stockBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">Agotado temporalmente</span>`;
+      countBadge.textContent = `${filtered.length} joyas encontradas`;
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        renderCart();
+        return;
       }
 
-      const waText = encodeURIComponent(`Hola Sthefy Joyas, quiero consultar sobre la pieza: ${p.name} (SKU: ${p.sku}) con precio de ${formatMoney(p.sellingPrice)}.`);
-      document.getElementById('modal-whatsapp-btn').href = `https://wa.me/${whatsappPhone}?text=${waText}`;
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(product => {
+        const inStock = Number(product.stock) > 0;
+        const picked = [...cart.values()]
+          .filter(item => item.productId === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        const category = escapeHtml(categoryLabels[product.category] || product.category || '');
+        const material = escapeHtml(materialLabels[product.material] || 'Acero quirúrgico');
+        const name = escapeHtml(product.name || 'Joya');
+        const sku = escapeHtml(product.sku || '');
+        const productId = escapeHtml(product.id);
+        const image = escapeHtml(safeImageUrl(product.imageUrl));
+        const price = escapeHtml(formatMoney(Number(product.sellingPrice) || 0));
+        return `
+          <article class="product-card bg-white rounded-2xl border overflow-hidden transition-all duration-300 flex flex-col group">
+            <button type="button" class="product-image relative block aspect-square w-full overflow-hidden cursor-pointer accessible-focus"
+              data-open-id="${productId}" aria-label="Ver detalles de ${name}">
+              <img src="${image}" alt="${name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+              <span class="absolute top-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/90 text-stone-700 shadow-sm">${category}</span>
+              <span class="absolute top-3 right-3 text-[10px] font-medium px-2.5 py-1 rounded-full ${inStock ? 'bg-[#e6f0e9] text-[#354c3c]' : 'bg-rose-100 text-rose-800'}">
+                ${inStock ? `${Number(product.stock)} disponibles` : 'Agotado'}
+              </span>
+              ${picked ? `<span class="absolute bottom-3 right-3 rounded-full bg-[#bd7188] text-white text-xs font-bold min-w-7 h-7 px-2 flex items-center justify-center">${picked} en tu selección</span>` : ''}
+            </button>
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <span class="text-[11px] font-medium text-rose-700">${material}</span>
+                <button type="button" data-open-id="${productId}" class="product-name accessible-focus block text-left font-semibold text-sm sm:text-base text-stone-900 mt-1 leading-snug line-clamp-2">
+                  ${name}
+                </button>
+                <span class="text-[10px] text-stone-400 mt-1 block">Código ${sku}</span>
+              </div>
+              <div class="pt-3 border-t border-rose-100 flex items-end justify-between gap-2">
+                <div>
+                  <span class="text-[10px] text-stone-500 block">Precio</span>
+                  <span class="product-price font-serif font-bold text-base sm:text-lg">${price}</span>
+                </div>
+                <button type="button" data-add-id="${productId}" ${inStock ? '' : 'disabled'}
+                  aria-label="${inStock ? `Agregar ${name} a mi selección` : `${name} agotado`}"
+                  class="product-add px-3 py-2 text-xs sm:text-sm font-semibold accessible-focus">
+                  ${picked ? `Agregar otra · ${picked}` : '＋ Agregar'}
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+      renderCart();
+    }
 
+    // Modal Details Opener
+    function updateModalAvailability() {
+      const product = allProducts.find(item => item.id === activeProductId);
+      if (!product) return;
+      const size = product.hasSizes ? document.getElementById('modal-size-select').value : '';
+      const existing = cart.get(cartKey(product.id, size))?.quantity || 0;
+      const remaining = Math.max(0, stockFor(product, size) - existing);
+      document.getElementById('modal-qty-minus').disabled = modalQuantity <= 1;
+      document.getElementById('modal-qty-plus').disabled = modalQuantity >= remaining;
+      document.getElementById('modal-add-btn').disabled = remaining < 1 || modalQuantity > remaining;
+      document.getElementById('modal-qty-value').textContent = String(modalQuantity);
+    }
+
+    window.openProductModal = function(id) {
+      const product = allProducts.find(item => item.id === id);
+      if (!product) return;
+      activeProductId = product.id;
+      modalQuantity = 1;
+      document.getElementById('modal-image').src = safeImageUrl(product.imageUrl);
+      document.getElementById('modal-image').alt = product.name || 'Joya';
+      document.getElementById('modal-sku').textContent = `CÓDIGO: ${product.sku || ''}`;
+      document.getElementById('modal-name').textContent = product.name || 'Joya';
+      document.getElementById('modal-price').textContent = formatMoney(Number(product.sellingPrice) || 0);
+      document.getElementById('modal-category-badge').textContent = categoryLabels[product.category] || product.category || '';
+      document.getElementById('modal-material').textContent = materialLabels[product.material] || 'Acero Quirúrgico 316L';
+      document.getElementById('modal-description').textContent = product.description || 'Una pieza especial para acompañarte todos los días.';
+      const stockBadge = document.getElementById('modal-stock-badge');
+      stockBadge.textContent = Number(product.stock) > 0
+        ? `${Number(product.stock)} disponibles`
+        : 'Agotado temporalmente';
+
+      const sizeField = document.getElementById('modal-size-field');
+      const sizeSelect = document.getElementById('modal-size-select');
+      sizeField.classList.toggle('hidden', !product.hasSizes);
+      sizeSelect.innerHTML = '';
+      if (product.hasSizes && Array.isArray(product.sizes)) {
+        product.sizes.forEach(size => {
+          const option = document.createElement('option');
+          option.value = size.size;
+          option.textContent = `${size.size} · ${Number(size.stock) || 0} disponibles`;
+          option.disabled = Number(size.stock) < 1;
+          sizeSelect.appendChild(option);
+        });
+        const firstAvailable = product.sizes.find(size => Number(size.stock) > 0);
+        if (firstAvailable) sizeSelect.value = firstAvailable.size;
+      }
+
+      document.getElementById('modal-cart-feedback').classList.add('hidden');
+      updateModalAvailability();
       document.getElementById('product-modal').classList.remove('hidden');
       document.getElementById('product-modal').classList.add('flex');
     };
+
+    function addToCart(product, size = '', quantity = 1) {
+      if (product.hasSizes && !size) {
+        window.openProductModal(product.id);
+        return false;
+      }
+      const key = cartKey(product.id, size);
+      const existing = cart.get(key)?.quantity || 0;
+      if (existing + quantity > stockFor(product, size)) return false;
+      cart.set(key, { productId: product.id, size, quantity: existing + quantity });
+      renderProducts();
+      updateModalAvailability();
+      return true;
+    }
+
+    function renderCart() {
+      const entries = [...cart.entries()];
+      const count = cartItemCount();
+      const total = cartTotal();
+      const bar = document.getElementById('cart-bar');
+      bar.classList.toggle('hidden', count === 0);
+      document.getElementById('cart-summary-count').textContent =
+        `${count} artículo${count === 1 ? '' : 's'} · ${entries.length} modelo${entries.length === 1 ? '' : 's'}`;
+      document.getElementById('cart-summary-total').textContent = formatMoney(total);
+      document.getElementById('cart-panel-total').textContent = formatMoney(total);
+
+      const container = document.getElementById('cart-items');
+      if (!entries.length) {
+        container.innerHTML = '<div class="py-16 text-center text-sm text-stone-500">Tu selección está vacía.<br><span class="mt-1 inline-block">Agregá una joya para empezar.</span></div>';
+      } else {
+        container.innerHTML = entries.map(([key, item]) => {
+          const product = allProducts.find(current => current.id === item.productId);
+          if (!product) return '';
+          const available = stockFor(product, item.size);
+          const valid = item.quantity <= available;
+          return `
+            <article class="rounded-2xl border ${valid ? 'border-rose-100' : 'border-rose-300 bg-rose-50'} p-3 flex gap-3">
+              <img src="${escapeHtml(safeImageUrl(product.imageUrl))}" alt="" class="w-16 h-16 rounded-xl object-cover bg-rose-50">
+              <div class="min-w-0 flex-1">
+                <h3 class="font-semibold text-sm text-stone-900 truncate">${escapeHtml(product.name || 'Joya')}</h3>
+                <p class="text-[11px] text-stone-500">${item.size ? `Talle ${escapeHtml(item.size)} · ` : ''}${escapeHtml(formatMoney(Number(product.sellingPrice) || 0))}</p>
+                ${valid ? '' : '<p class="text-[11px] text-rose-700 mt-1">Disponibilidad actualizada; ajustá la cantidad.</p>'}
+                <div class="mt-2 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button type="button" class="cart-qty-button accessible-focus" data-cart-key="${escapeHtml(key)}" data-cart-delta="-1" aria-label="Quitar una unidad">−</button>
+                    <span class="text-sm font-semibold tabular-nums">${item.quantity}</span>
+                    <button type="button" class="cart-qty-button accessible-focus" data-cart-key="${escapeHtml(key)}" data-cart-delta="1" aria-label="Agregar una unidad">+</button>
+                  </div>
+                  <button type="button" data-cart-remove="${escapeHtml(key)}" class="text-xs font-medium text-rose-700 hover:text-rose-900 accessible-focus">Quitar</button>
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      }
+
+      const unavailable = entries.some(([, item]) => {
+        const product = allProducts.find(current => current.id === item.productId);
+        return !product || item.quantity > stockFor(product, item.size);
+      });
+      const message = document.getElementById('cart-validation-message');
+      message.textContent = unavailable ? 'Algunos artículos ya no tienen esa cantidad disponible. Revisá tu selección.' : '';
+      message.classList.toggle('hidden', !unavailable);
+      document.getElementById('cart-whatsapp').disabled = count === 0 || unavailable;
+    }
+
+    function openCart() {
+      const backdrop = document.getElementById('cart-panel-backdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+      document.getElementById('cart-close').focus();
+    }
+
+    function closeCart() {
+      const backdrop = document.getElementById('cart-panel-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+      document.getElementById('cart-bar').focus();
+    }
 
     window.closeProductModal = function() {
       document.getElementById('product-modal').classList.add('hidden');
@@ -509,6 +835,96 @@
     document.getElementById('only-stock-checkbox').addEventListener('change', (e) => {
       onlyInStock = e.target.checked;
       renderProducts();
+    });
+
+    document.getElementById('products-grid').addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target.closest('button') : null;
+      if (!target) return;
+      const openId = target.getAttribute('data-open-id');
+      if (openId) {
+        window.openProductModal(openId);
+        return;
+      }
+      const addId = target.getAttribute('data-add-id');
+      if (addId) {
+        const product = allProducts.find(item => item.id === addId);
+        if (product) addToCart(product);
+      }
+    });
+
+    document.getElementById('modal-size-select').addEventListener('change', () => {
+      modalQuantity = 1;
+      updateModalAvailability();
+    });
+    document.getElementById('modal-qty-minus').addEventListener('click', () => {
+      modalQuantity = Math.max(1, modalQuantity - 1);
+      updateModalAvailability();
+    });
+    document.getElementById('modal-qty-plus').addEventListener('click', () => {
+      modalQuantity += 1;
+      updateModalAvailability();
+    });
+    document.getElementById('modal-add-btn').addEventListener('click', () => {
+      const product = allProducts.find(item => item.id === activeProductId);
+      if (!product) return;
+      const size = product.hasSizes ? document.getElementById('modal-size-select').value : '';
+      const added = addToCart(product, size, modalQuantity);
+      const feedback = document.getElementById('modal-cart-feedback');
+      feedback.textContent = added
+        ? '¡Agregado! Podés seguir eligiendo más joyas.'
+        : 'No hay unidades suficientes para esa cantidad.';
+      feedback.classList.remove('hidden');
+      if (added) modalQuantity = 1;
+      updateModalAvailability();
+      document.getElementById('modal-qty-value').textContent = String(modalQuantity);
+    });
+
+    document.getElementById('cart-bar').addEventListener('click', openCart);
+    document.getElementById('cart-close').addEventListener('click', closeCart);
+    document.getElementById('cart-panel-backdrop').addEventListener('click', event => {
+      if (event.target.id === 'cart-panel-backdrop') closeCart();
+    });
+    document.getElementById('cart-items').addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target.closest('button') : null;
+      if (!target) return;
+      const key = target.getAttribute('data-cart-key');
+      if (key) {
+        const item = cart.get(key);
+        if (!item) return;
+        const nextQuantity = item.quantity + Number(target.getAttribute('data-cart-delta'));
+        if (nextQuantity < 1) cart.delete(key);
+        else cart.set(key, { ...item, quantity: nextQuantity });
+        renderCart();
+        renderProducts();
+        updateModalAvailability();
+        return;
+      }
+      const removeKey = target.getAttribute('data-cart-remove');
+      if (removeKey) {
+        cart.delete(removeKey);
+        renderCart();
+        renderProducts();
+        updateModalAvailability();
+      }
+    });
+    document.getElementById('cart-whatsapp').addEventListener('click', () => {
+      const lines = [...cart.values()].map(item => {
+        const product = allProducts.find(current => current.id === item.productId);
+        if (!product) return null;
+        const lineTotal = Number(product.sellingPrice) * item.quantity;
+        return `• ${item.quantity} x ${product.name}${item.size ? ` (talle ${item.size})` : ''} — ${formatMoney(lineTotal)} [${product.sku}]`;
+      }).filter(Boolean);
+      if (!lines.length) return;
+      const message = `Hola Sthefy Joyas, quiero consultar por este pedido:\\n\\n${lines.join('\\n')}\\n\\nTotal estimado: ${formatMoney(cartTotal())}\\n¿Me confirman disponibilidad y opciones de entrega?`;
+      window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('modal-add-btn').disabled = true;
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        window.closeProductModal();
+        const backdrop = document.getElementById('cart-panel-backdrop');
+        if (!backdrop.classList.contains('hidden')) closeCart();
+      }
     });
 
     // Close modal on background click
@@ -541,6 +957,7 @@
         
         renderCategories();
         renderProducts();
+        updateModalAvailability();
       }, (error) => {
         console.error('Firestore listener error:', error);
         syncStatusEl.textContent = 'Modo catálogo local activo';

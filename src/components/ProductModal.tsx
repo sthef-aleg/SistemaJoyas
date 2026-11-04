@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Sparkles, Check, AlertCircle, Camera, Image as ImageIcon, Trash2, Loader2 } from 'lucide-react';
-import { Product, JewelryCategory, JewelryMaterial, RingSizeStock, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
-import { compressImageFile } from '../utils/imageCompressor';
+import React, { useState, useEffect } from 'react';
+import { X, Check, AlertCircle } from 'lucide-react';
+import { Product, ProductColorVariant, JewelryCategory, JewelryMaterial, RingSizeStock, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -35,32 +34,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [sizes, setSizes] = useState<RingSizeStock[]>(
     DEFAULT_SIZES.map(s => ({ size: s, stock: 1 }))
   );
-  const [imageUrl, setImageUrl] = useState('');
-  const [isCompressingImg, setIsCompressingImg] = useState(false);
+  const [colorVariants, setColorVariants] = useState<ProductColorVariant[]>([]);
   const [description, setDescription] = useState('');
   const [supplier, setSupplier] = useState('');
   const [waterproof, setWaterproof] = useState(true);
   const [hypoallergenic, setHypoallergenic] = useState(true);
   const [error, setError] = useState('');
-
-  const cameraInputRef = useRef<HTMLInputElement>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
-
-  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      setIsCompressingImg(true);
-      const compressed = await compressImageFile(file, 800, 0.82);
-      setImageUrl(compressed);
-    } catch (err) {
-      console.error('Error procesando imagen', err);
-      alert('No se pudo procesar la imagen seleccionada');
-    } finally {
-      setIsCompressingImg(false);
-      e.target.value = '';
-    }
-  };
 
   useEffect(() => {
     if (productToEdit) {
@@ -78,7 +57,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         ? productToEdit.sizes 
         : DEFAULT_SIZES.map(s => ({ size: s, stock: 0 }))
       );
-      setImageUrl(productToEdit.imageUrl || '');
+      setColorVariants(productToEdit.colorVariants || []);
       setDescription(productToEdit.description || '');
       setSupplier(productToEdit.supplier || '');
       setWaterproof(productToEdit.waterproof ?? true);
@@ -96,7 +75,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setMinStockAlert(defaultMinStock);
       setHasSizes(false);
       setSizes(DEFAULT_SIZES.map(s => ({ size: s, stock: 1 })));
-      setImageUrl('');
+      setColorVariants([]);
       setDescription('');
       setSupplier('Distribuidora Joyas');
       setWaterproof(true);
@@ -138,6 +117,22 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setSizes(prev => [...prev, { size: customSize.trim(), stock: 0 }]);
   };
 
+  const handleAddColorVariant = () => {
+    setColorVariants(prev => [...prev, {
+      id: `color-${Date.now()}-${prev.length}`,
+      color: '',
+      stock: 0,
+      sellingPrice: Number(sellingPrice) || 0,
+      photos: []
+    }]);
+  };
+
+  const updateColorVariant = (variantId: string, updates: Partial<ProductColorVariant>) => {
+    setColorVariants(prev => prev.map(variant =>
+      variant.id === variantId ? { ...variant, ...updates } : variant
+    ));
+  };
+
   const handleGenerateSku = () => {
     const catCode = category.slice(0, 3).toUpperCase();
     const matCode = material.includes('dorado') ? 'DOR' : material.includes('rose') ? 'ROS' : 'ACE';
@@ -159,6 +154,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setError('El precio de venta no debería ser inferior al costo.');
       return;
     }
+    if (colorVariants.some(variant => !variant.color.trim())) {
+      setError('Indica el color de cada variante o elimínala antes de guardar.');
+      return;
+    }
+    if (new Set(colorVariants.map(variant => variant.color.trim().toLocaleLowerCase())).size !== colorVariants.length) {
+      setError('No repitas el mismo color en las variantes.');
+      return;
+    }
+    if (colorVariants.some(variant => variant.sellingPrice < costPrice)) {
+      setError('El precio de venta de cada color no debería ser inferior al costo.');
+      return;
+    }
 
     const newProduct: Product = {
       id: productToEdit ? productToEdit.id : `prod-${Date.now()}`,
@@ -168,12 +175,24 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       material,
       costPrice: Number(costPrice) || 0,
       wholesalePrice: Number(wholesalePrice) || 0,
-      sellingPrice: Number(sellingPrice) || 0,
-      stock: hasSizes ? sizes.reduce((acc, c) => acc + (Number(c.stock) || 0), 0) : (Number(stock) || 0),
+      sellingPrice: colorVariants[0]?.sellingPrice ?? (Number(sellingPrice) || 0),
+      stock: colorVariants.length > 0
+        ? colorVariants.reduce((total, variant) => total + Math.max(0, Number(variant.stock) || 0), 0)
+        : hasSizes ? sizes.reduce((acc, c) => acc + (Number(c.stock) || 0), 0) : (Number(stock) || 0),
       minStockAlert: Number(minStockAlert) || 0,
       hasSizes,
       sizes: hasSizes ? sizes : undefined,
-      imageUrl: imageUrl.trim() || '/src/assets/images/joyas_anillos_acero_1793021293877.jpg',
+      colorVariants: colorVariants.length > 0
+        ? colorVariants.map(variant => ({
+          ...variant,
+          color: variant.color.trim(),
+          stock: Math.max(0, Number(variant.stock) || 0),
+          sellingPrice: Math.max(0, Number(variant.sellingPrice) || 0),
+          photos: variant.photos || []
+        }))
+        : undefined,
+      imageUrl: colorVariants[0]?.photos[0] || productToEdit?.imageUrl,
+      imageUrls: productToEdit?.imageUrls,
       description: description.trim(),
       supplier: supplier.trim(),
       waterproof,
@@ -262,7 +281,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 onChange={e => {
                   const val = e.target.value as JewelryCategory;
                   setCategory(val);
-                  if (val === 'anillos') {
+                  if (val === 'anillos' && colorVariants.length === 0) {
                     setHasSizes(true);
                   }
                 }}
@@ -386,6 +405,76 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             )}
           </div>
 
+          {!hasSizes && (
+            <section className="p-4 border border-amber-200 bg-amber-50/50 rounded-xl space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-xs font-bold text-stone-800">Colores y existencias</h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Cada color tendrá su propio stock y precio. Podrás agregar sus fotos desde el botón de cámara del inventario.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddColorVariant}
+                  className="shrink-0 px-3 py-2 rounded-lg bg-stone-900 text-amber-100 text-xs font-semibold"
+                >
+                  + Agregar color
+                </button>
+              </div>
+              {colorVariants.length > 0 && (
+                <div className="space-y-2">
+                  {colorVariants.map((variant, index) => (
+                    <div key={variant.id} className="grid grid-cols-1 sm:grid-cols-[1fr_100px_140px_auto] gap-2 items-end bg-white p-3 rounded-lg border border-stone-200">
+                      <label className="text-[11px] font-medium text-stone-600">
+                        Color {index + 1}
+                        <input
+                          value={variant.color}
+                          onChange={event => updateColorVariant(variant.id, { color: event.target.value })}
+                          placeholder="Ej.: Dorado"
+                          className="mt-1 w-full px-2.5 py-2 border border-stone-300 rounded-lg text-xs"
+                          maxLength={40}
+                          required
+                        />
+                      </label>
+                      <label className="text-[11px] font-medium text-stone-600">
+                        Stock
+                        <input
+                          type="number"
+                          min="0"
+                          value={variant.stock}
+                          onChange={event => updateColorVariant(variant.id, { stock: Math.max(0, Number(event.target.value) || 0) })}
+                          className="mt-1 w-full px-2.5 py-2 border border-stone-300 rounded-lg text-xs font-mono"
+                        />
+                      </label>
+                      <label className="text-[11px] font-medium text-stone-600">
+                        Precio venta (₲)
+                        <input
+                          type="number"
+                          min="0"
+                          value={variant.sellingPrice}
+                          onChange={event => updateColorVariant(variant.id, { sellingPrice: Math.max(0, Number(event.target.value) || 0) })}
+                          className="mt-1 w-full px-2.5 py-2 border border-stone-300 rounded-lg text-xs font-mono"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setColorVariants(prev => prev.filter(item => item.id !== variant.id))}
+                        className="h-9 px-3 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 text-xs font-semibold"
+                        aria-label={`Quitar color ${variant.color || index + 1}`}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  ))}
+                  <p className="text-[11px] font-semibold text-stone-600">
+                    Stock total de colores: {colorVariants.reduce((total, variant) => total + (Number(variant.stock) || 0), 0)}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Row 4: Sizes Toggle & Stock */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -394,6 +483,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   type="checkbox"
                   checked={hasSizes}
                   onChange={e => setHasSizes(e.target.checked)}
+                  disabled={colorVariants.length > 0}
                   className="rounded text-amber-600 focus:ring-amber-500"
                 />
                 <span className="text-xs font-semibold text-stone-800">
@@ -421,6 +511,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
                   ))}
                 </div>
+              </div>
+            ) : colorVariants.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <span className="block text-xs font-semibold text-stone-700">Stock total por color</span>
+                  <span className="font-mono text-lg font-bold text-stone-900">
+                    {colorVariants.reduce((total, variant) => total + (Number(variant.stock) || 0), 0)} unidades
+                  </span>
+                </div>
+                <label className="block text-xs font-semibold text-stone-700">
+                  Alerta de Stock Mínimo (Umbral)
+                  <input
+                    type="number"
+                    min="0"
+                    value={minStockAlert}
+                    onChange={e => setMinStockAlert(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-lg font-mono text-xs"
+                    required
+                  />
+                </label>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -459,7 +569,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </div>
 
           {/* Row 5: Product Features & Supplier */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="grid grid-cols-1 gap-4 pt-1">
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">Proveedor / Mayorista</label>
               <input
@@ -471,95 +581,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-stone-700">Foto de la Joya (Cámara o Galería)</label>
-              
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                {/* Thumbnail preview */}
-                <div className="w-16 h-16 rounded-xl bg-stone-100 border border-stone-300 overflow-hidden shrink-0 relative group">
-                  {imageUrl ? (
-                    <>
-                      <img src={imageUrl} alt="Vista previa" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setImageUrl('')}
-                        title="Quitar foto"
-                        className="absolute inset-0 bg-stone-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-rose-300 hover:text-rose-100"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 p-1 text-center">
-                      <Camera className="w-5 h-5 text-stone-300" />
-                      <span className="text-[9px] text-stone-400 mt-0.5">Sin foto</span>
-                    </div>
-                  )}
-
-                  {isCompressingImg && (
-                    <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center">
-                      <Loader2 className="w-4 h-4 text-amber-700 animate-spin" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Hidden inputs */}
-                    <input
-                      ref={cameraInputRef}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      onChange={handleImageFile}
-                      className="hidden"
-                    />
-                    <input
-                      ref={galleryInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageFile}
-                      className="hidden"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => cameraInputRef.current?.click()}
-                      disabled={isCompressingImg}
-                      className="px-3 py-1.5 bg-stone-900 text-amber-300 hover:bg-stone-800 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
-                    >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>Tomar con Cámara</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => galleryInputRef.current?.click()}
-                      disabled={isCompressingImg}
-                      className="px-3 py-1.5 bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 rounded-lg text-xs font-medium flex items-center gap-1.5"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5 text-stone-500" />
-                      <span>Galería Celular / PC</span>
-                    </button>
-
-                    {imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setImageUrl('')}
-                        className="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-medium flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Quitar</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <p className="text-[11px] text-stone-500">
-                    Las fotos tomadas con el celular se comprimen automáticamente para no saturar memoria.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <p className="text-[11px] text-stone-500">
+              Guarda primero la joya; después podrás agregar varias fotos por color desde el botón de cámara en Inventario.
+            </p>
           </div>
 
           {/* Properties Checkbox */}

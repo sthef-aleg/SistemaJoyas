@@ -250,7 +250,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       s.ticketNumber,
       formatDate(s.date),
       `"${s.customerName || 'Consumidor Final'}"`,
-      `"${s.items.map(i => `${i.quantity}x ${i.productName}${i.size ? ` (Talle ${i.size})` : ''}`).join('; ')}"`,
+      `"${s.items.map(i => `${i.quantity}x ${i.productName}${i.size ? ` (Talle ${i.size})` : ''}${i.color ? ` (${i.color})` : ''}`).join('; ')}"`,
       s.subtotal,
       s.discountTotal,
       s.total,
@@ -713,6 +713,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           <div key={idx} className="text-xs text-stone-700 truncate">
                             <span className="font-bold">{i.quantity}x</span> {i.productName}
                             {i.size && <span className="text-[10px] text-stone-500"> (Talle {i.size})</span>}
+                            {i.color && <span className="text-[10px] text-amber-700"> ({i.color})</span>}
                           </div>
                         ))}
                       </div>

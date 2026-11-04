@@ -24,6 +24,14 @@ export interface RingSizeStock {
   stock: number;
 }
 
+export interface ProductColorVariant {
+  id: string;
+  color: string;
+  stock: number;
+  sellingPrice: number;
+  photos: string[];
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -38,6 +46,8 @@ export interface Product {
   hasSizes: boolean;         // Si tiene talles (anillos)
   sizes?: RingSizeStock[];
   imageUrl?: string;
+  imageUrls?: string[];
+  colorVariants?: ProductColorVariant[];
   barcode?: string;
   description?: string;
   supplier?: string;
@@ -57,6 +67,8 @@ export interface SaleItem {
   unitPrice: number;
   quantity: number;
   size?: string;
+  colorVariantId?: string;
+  color?: string;
   discountPercent?: number;
   subtotal: number;
 }
@@ -117,6 +129,8 @@ export interface ReturnRecord {
   productName: string;
   sku: string;
   size?: string;
+  colorVariantId?: string;
+  color?: string;
   quantity: number;
   refundAmount: number;
   reason: ReturnReason;
@@ -124,6 +138,7 @@ export interface ReturnRecord {
   notes?: string;
   customerName?: string;
   exchangedForProductId?: string;
+  exchangedForColorVariantId?: string;
   exchangedForProductName?: string;
   differenceAmount?: number; // Diferencia cobrada (+) o devuelta (-)
 }
@@ -131,6 +146,8 @@ export interface ReturnRecord {
 export interface StockAdjustment {
   id: string;
   productId: string;
+  colorVariantId?: string;
+  color?: string;
   productName: string;
   sku: string;
   date: string;

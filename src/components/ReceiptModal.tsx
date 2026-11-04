@@ -25,7 +25,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const handleShareWhatsApp = () => {
     if (!sale) return;
     const itemsText = sale.items
-      .map(i => `• ${i.quantity}x ${i.productName}${i.size ? ` (Talle ${i.size})` : ''} - ${formatMoney(i.subtotal, settings.currencySymbol)}`)
+      .map(i => `• ${i.quantity}x ${i.productName}${i.size ? ` (Talle ${i.size})` : ''}${i.color ? ` (${i.color})` : ''} - ${formatMoney(i.subtotal, settings.currencySymbol)}`)
       .join('%0A');
 
     const text = `*COMPROBANTE DE COMPRA - ${settings.storeName}*%0A` +
@@ -131,7 +131,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 </div>
                 <div className="flex justify-between text-[10px] text-stone-500">
                   <span>
-                    SKU: {item.sku} {item.size ? `· Talle: ${item.size}` : ''}
+                    SKU: {item.sku} {item.size ? `· Talle: ${item.size}` : ''} {item.color ? `· Color: ${item.color}` : ''}
                   </span>
                   <span>({formatMoney(item.unitPrice, settings.currencySymbol)} c/u)</span>
                 </div>

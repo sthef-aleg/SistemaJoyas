@@ -24,8 +24,6 @@ import {
 } from './utils/storage';
 import { ExcelImportModal } from './components/ExcelImportModal';
 import { JewelryPhotoModal } from './components/JewelryPhotoModal';
-import { AiAssistantModal } from './components/AiAssistantModal';
-import { Sparkles } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import { getAccountLabel, getUserRole } from './utils/accessControl';
@@ -37,12 +35,11 @@ import {
   subscribeToReturns, 
   subscribeToAdjustments,
   syncProduct, 
-  syncProductPhoto, 
+  syncProductPhotos,
   deleteProductFromFirestore,
   syncSale, 
   syncReturn,
-  uploadCatalogToFirestore,
-  migrateFinancialData
+  uploadCatalogToFirestore
 } from './utils/firestoreService';
 
 export default function App() {
@@ -77,7 +74,6 @@ export default function App() {
   const [receiptSale, setReceiptSale] = useState<Sale | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
-  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   const visibleProducts = useMemo(() => products.map(product => ({
     ...product,
@@ -143,11 +139,6 @@ export default function App() {
       setSaleFinancials(new Map());
 
       try {
-        if (userRole === 'admin') {
-          await migrateFinancialData();
-          if (!active) return;
-        }
-
         const localProducts = getStoredProducts();
         const localSales = getStoredSales();
         const safeProducts = userRole === 'vendedor'
@@ -217,11 +208,9 @@ export default function App() {
       } catch (error) {
         console.error('Could not initialize account data:', error);
         if (active) {
-          setDataError(
-            userRole === 'admin'
-              ? 'No se pudieron preparar los datos privados. Verifica que las funciones de Firebase estén desplegadas.'
-              : 'No se pudieron cargar los datos. Pide a la administradora que migre el catálogo y las ventas.'
-          );
+          unsubscribers.forEach(unsubscribe => unsubscribe());
+          setDataError(`No se pudieron iniciar las suscripciones de datos: ${error instanceof Error ? error.message : String(error)}`);
+          setDataUserId(authUser.uid);
         }
       }
     };
@@ -259,22 +248,28 @@ export default function App() {
     }
   };
 
-  const handleSaveProductPhoto = async (productId: string, imageUrl: string) => {
+  const handleSaveProductPhotos = async (productId: string, colorVariantId: string | null, photoUrls: string[]) => {
+    const syncedPhotos = await syncProductPhotos(productId, colorVariantId, photoUrls);
     const updated = visibleProducts.map(p =>
-      p.id === productId ? { ...p, imageUrl, updatedAt: new Date().toISOString() } : p
+      p.id === productId ? {
+        ...p,
+        imageUrl: syncedPhotos.imageUrl,
+        imageUrls: syncedPhotos.imageUrls,
+        colorVariants: syncedPhotos.colorVariants || p.colorVariants,
+        updatedAt: new Date().toISOString()
+      } : p
     );
     setProducts(updated);
     saveStoredProducts(updated);
     if (photoModalProduct && photoModalProduct.id === productId) {
-      setPhotoModalProduct({ ...photoModalProduct, imageUrl });
+      setPhotoModalProduct({
+        ...photoModalProduct,
+        imageUrl: syncedPhotos.imageUrl,
+        imageUrls: syncedPhotos.imageUrls,
+        colorVariants: syncedPhotos.colorVariants || photoModalProduct.colorVariants
+      });
     }
-
-    try {
-      await syncProductPhoto(productId, imageUrl);
-    } catch (e) {
-      console.error('Error syncing photo to cloud:', e);
-      setDataError('No se pudo sincronizar la foto del producto.');
-    }
+    setDataError(null);
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -460,7 +455,6 @@ export default function App() {
             setAuthError('No se pudo cerrar la sesión. Intenta nuevamente.');
           });
         }}
-        onOpenAiAssistant={() => setIsAiModalOpen(true)}
         isCloudSynced={isCloudSynced}
         isCloudSyncing={isCloudSyncing}
       />
@@ -474,7 +468,7 @@ export default function App() {
       )}
 
       {/* Main Workspace Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
         {dataError && (
           <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
             {dataError}
@@ -633,27 +627,10 @@ export default function App() {
         onClose={() => setPhotoModalProduct(null)}
         product={photoModalProduct}
         products={visibleProducts}
-        onSavePhoto={handleSaveProductPhoto}
+        onSavePhotos={handleSaveProductPhotos}
         onSelectProduct={(p) => setPhotoModalProduct(p)}
       />
 
-      {/* Floating AI Assistant Trigger */}
-      <button
-        onClick={() => setIsAiModalOpen(true)}
-        title="Abrir Asistente Joyera IA (Gemini 3.8 Flash con Búsqueda en Google)"
-        className="fixed bottom-5 right-5 z-30 px-3.5 py-3 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-stone-950 shadow-xl hover:shadow-amber-400/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-amber-300/80 font-bold group cursor-pointer"
-      >
-        <Sparkles className="w-5 h-5 fill-stone-950 text-stone-950 animate-pulse" />
-        <span className="hidden sm:inline text-xs font-bold tracking-wide">Asistente IA</span>
-      </button>
-
-      {/* AI Assistant Modal with Multi-Turn Chat & Search Grounding */}
-      <AiAssistantModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-        products={visibleProducts}
-        sales={visibleSales}
-      />
     </div>
   );
 }

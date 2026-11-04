@@ -36,12 +36,14 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
   // Form State for new return
   const [selectedSaleId, setSelectedSaleId] = useState<string>('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [selectedColorVariantId, setSelectedColorVariantId] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
   const [reason, setReason] = useState<ReturnReason>('cambio_talle');
   const [resolution, setResolution] = useState<ReturnResolution>('reingreso_stock');
   const [isExchange, setIsExchange] = useState<boolean>(true);
   const [exchangedProductId, setExchangedProductId] = useState<string>('');
+  const [exchangedColorVariantId, setExchangedColorVariantId] = useState<string>('');
   const [refundAmount, setRefundAmount] = useState<number>(0);
   const [differenceAmount, setDifferenceAmount] = useState<number>(0);
   const [customerName, setCustomerName] = useState<string>('');
@@ -61,12 +63,38 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     : products;
 
   // When a sale is selected in the modal
+  const returnableItems = returnableProducts.flatMap(product => {
+    const soldItems = selectedSale?.items.filter(item => item.productId === product.id) || [];
+    if (product.colorVariants?.length) {
+      return product.colorVariants
+        .filter(variant => !selectedSale || soldItems.some(item => item.colorVariantId === variant.id))
+        .map(variant => ({
+          product,
+          variantId: variant.id,
+          key: `${product.id}|${variant.id}`,
+          label: `${product.sku} - ${product.name} · ${variant.color} (${formatMoney(variant.sellingPrice, settings.currencySymbol)})`
+        }));
+    }
+
+    if (selectedSale && !soldItems.some(item => !item.colorVariantId)) {
+      return [];
+    }
+
+    return [{
+      product,
+      variantId: '',
+      key: `${product.id}|`,
+      label: `${product.sku} - ${product.name} (${formatMoney(product.sellingPrice, settings.currencySymbol)})`
+    }];
+  });
+
   const handleSelectSale = (saleId: string) => {
     setSelectedSaleId(saleId);
     const sale = sales.find(s => s.id === saleId);
     if (sale && sale.items.length > 0) {
       const firstItem = sale.items[0];
       setSelectedProductId(firstItem.productId);
+      setSelectedColorVariantId(firstItem.colorVariantId || '');
       setSelectedSize(firstItem.size || '');
       setRefundAmount(firstItem.unitPrice);
       setCustomerName(sale.customerName || '');
@@ -74,11 +102,12 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
   };
 
   // When return product changes
-  const handleSelectProduct = (productId: string) => {
+  const handleSelectProduct = (productId: string, colorVariantId = '') => {
     setSelectedProductId(productId);
+    setSelectedColorVariantId(colorVariantId);
     const prod = products.find(p => p.id === productId);
     if (prod) {
-      setRefundAmount(prod.sellingPrice);
+      setRefundAmount(prod.colorVariants?.find(variant => variant.id === colorVariantId)?.sellingPrice ?? prod.sellingPrice);
       if (prod.hasSizes && prod.sizes && prod.sizes.length > 0) {
         setSelectedSize(prod.sizes[0].size);
       } else {
@@ -88,13 +117,18 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
   };
 
   // Calculate exchange difference
-  const handleExchangeProductSelect = (newProdId: string) => {
+  const handleExchangeProductSelect = (newProdId: string, colorVariantId = '') => {
     setExchangedProductId(newProdId);
+    setExchangedColorVariantId(colorVariantId);
     const currentProd = products.find(p => p.id === selectedProductId);
     const newProd = products.find(p => p.id === newProdId);
 
     if (currentProd && newProd) {
-      const diff = newProd.sellingPrice - currentProd.sellingPrice;
+      const currentPrice = currentProd.colorVariants?.find(variant => variant.id === selectedColorVariantId)?.sellingPrice
+        ?? currentProd.sellingPrice;
+      const newPrice = newProd.colorVariants?.find(variant => variant.id === colorVariantId)?.sellingPrice
+        ?? newProd.sellingPrice;
+      const diff = newPrice - currentPrice;
       setDifferenceAmount(diff);
       if (diff > 0) {
         setRefundAmount(0);
@@ -109,6 +143,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     setSelectedSaleId('');
     if (products.length > 0) {
       setSelectedProductId(products[0].id);
+      setSelectedColorVariantId(products[0].colorVariants?.[0]?.id || '');
       setRefundAmount(products[0].sellingPrice);
     }
     setQuantity(1);
@@ -116,6 +151,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     setResolution('reingreso_stock');
     setIsExchange(true);
     setExchangedProductId('');
+    setExchangedColorVariantId('');
     setDifferenceAmount(0);
     setCustomerName('');
     setNotes('');
@@ -139,6 +175,8 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     const exchangeProd = isExchange && exchangedProductId 
       ? products.find(p => p.id === exchangedProductId) 
       : null;
+    const returnedColorVariant = returnedProd.colorVariants?.find(variant => variant.id === selectedColorVariantId);
+    const exchangedColorVariant = exchangeProd?.colorVariants?.find(variant => variant.id === exchangedColorVariantId);
 
     const returnNumber = `DEV-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -152,6 +190,8 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
       productName: returnedProd.name,
       sku: returnedProd.sku,
       size: selectedSize || undefined,
+      colorVariantId: returnedColorVariant?.id,
+      color: returnedColorVariant?.color,
       quantity,
       refundAmount: isExchange ? (differenceAmount < 0 ? Math.abs(differenceAmount) : 0) : refundAmount,
       reason,
@@ -159,6 +199,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
       notes: notes.trim() || undefined,
       customerName: customerName.trim() || undefined,
       exchangedForProductId: exchangeProd ? exchangeProd.id : undefined,
+      exchangedForColorVariantId: exchangedColorVariant?.id,
       exchangedForProductName: exchangeProd ? exchangeProd.name : undefined,
       differenceAmount: isExchange ? differenceAmount : -refundAmount
     };
@@ -169,6 +210,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
     const updatedProducts = products.map(prod => {
       let stockDelta = 0;
       let newSizes = prod.sizes;
+      let newColorVariants = prod.colorVariants;
 
       // Returning item
       if (prod.id === returnedProd.id && resolution === 'reingreso_stock') {
@@ -176,6 +218,13 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
         if (prod.hasSizes && prod.sizes && selectedSize) {
           newSizes = prod.sizes.map(s => 
             s.size === selectedSize ? { ...s, stock: s.stock + quantity } : s
+          );
+        }
+        if (returnedColorVariant && prod.colorVariants) {
+          newColorVariants = prod.colorVariants.map(variant =>
+            variant.id === returnedColorVariant.id
+              ? { ...variant, stock: variant.stock + quantity }
+              : variant
           );
         }
       }
@@ -188,13 +237,21 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
             idx === 0 && s.stock > 0 ? { ...s, stock: s.stock - 1 } : s
           );
         }
+        if (exchangedColorVariant && newColorVariants) {
+          newColorVariants = newColorVariants.map(variant =>
+            variant.id === exchangedColorVariant.id
+              ? { ...variant, stock: Math.max(0, variant.stock - 1) }
+              : variant
+          );
+        }
       }
 
-      if (stockDelta !== 0 || newSizes !== prod.sizes) {
+      if (stockDelta !== 0 || newSizes !== prod.sizes || newColorVariants !== prod.colorVariants) {
         return {
           ...prod,
           stock: Math.max(0, prod.stock + stockDelta),
           sizes: newSizes,
+          colorVariants: newColorVariants,
           updatedAt: new Date().toISOString()
         };
       }
@@ -338,6 +395,7 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
                       <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
                         <span className="font-mono">{ret.sku}</span>
                         {ret.size && <span>· Talle {ret.size}</span>}
+                        {ret.color && <span>· Color {ret.color}</span>}
                         <span>· {ret.quantity} u.</span>
                       </div>
                       {ret.customerName && (
@@ -457,14 +515,17 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
                   Joya que el Cliente Devuelve:
                 </label>
                 <select
-                  value={selectedProductId}
-                  onChange={e => handleSelectProduct(e.target.value)}
+                  value={`${selectedProductId}|${selectedColorVariantId}`}
+                  onChange={e => {
+                    const [productId, colorVariantId = ''] = e.target.value.split('|');
+                    handleSelectProduct(productId, colorVariantId);
+                  }}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white outline-none"
                   required
                 >
-                  {returnableProducts.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} - {p.name} ({formatMoney(p.sellingPrice, settings.currencySymbol)})
+                  {returnableItems.map(item => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
@@ -561,16 +622,25 @@ export const ReturnsView: React.FC<ReturnsViewProps> = ({
                   <div className="p-3 bg-amber-50/50 border border-amber-200/80 rounded-lg space-y-2">
                     <label className="block text-stone-700 font-medium">Joya que se entrega en cambio:</label>
                     <select
-                      value={exchangedProductId}
-                      onChange={e => handleExchangeProductSelect(e.target.value)}
+                      value={`${exchangedProductId}|${exchangedColorVariantId}`}
+                      onChange={e => {
+                        const [productId, colorVariantId = ''] = e.target.value.split('|');
+                        handleExchangeProductSelect(productId, colorVariantId);
+                      }}
                       className="w-full px-2.5 py-1.5 border border-stone-300 rounded bg-white outline-none"
                     >
                       <option value="">(Seleccionar joya de reemplazo)</option>
-                      {products.map(p => (
-                        <option key={p.id} value={p.id} disabled={p.stock <= 0}>
-                          {p.sku} - {p.name} ({formatMoney(p.sellingPrice, settings.currencySymbol)}) {p.stock <= 0 ? '· AGOTADO' : ''}
-                        </option>
-                      ))}
+                      {products.flatMap(product => product.colorVariants?.length
+                        ? product.colorVariants.map(variant => (
+                          <option key={`${product.id}|${variant.id}`} value={`${product.id}|${variant.id}`} disabled={variant.stock <= 0}>
+                            {product.sku} - {product.name} · {variant.color} ({formatMoney(variant.sellingPrice, settings.currencySymbol)}) {variant.stock <= 0 ? '· AGOTADO' : ''}
+                          </option>
+                        ))
+                        : (
+                          <option key={product.id} value={`${product.id}|`} disabled={product.stock <= 0}>
+                            {product.sku} - {product.name} ({formatMoney(product.sellingPrice, settings.currencySymbol)}) {product.stock <= 0 ? '· AGOTADO' : ''}
+                          </option>
+                        ))}
                     </select>
 
                     <div className="flex items-center justify-between pt-1 font-semibold text-xs">

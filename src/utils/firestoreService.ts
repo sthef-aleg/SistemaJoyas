@@ -6,12 +6,14 @@ import {
   deleteDoc, 
   onSnapshot, 
   getDocs,
+  getDoc,
   writeBatch,
   deleteField
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { db, functions, handleFirestoreError, OperationType } from '../firebase';
-import { Product, Sale, ReturnRecord, StockAdjustment, UserRole } from '../types/jewelry';
+import { deleteObject, getDownloadURL, ref, uploadString } from 'firebase/storage';
+import { db, functions, handleFirestoreError, OperationType, storage } from '../firebase';
+import { Product, ProductColorVariant, Sale, ReturnRecord, StockAdjustment, UserRole } from '../types/jewelry';
 
 const PRODUCTS_COLLECTION = 'products';
 const SALES_COLLECTION = 'sales';
@@ -230,16 +232,75 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
 /**
  * Update photo of a product specifically
  */
-export async function syncProductPhoto(productId: string, imageUrl: string): Promise<void> {
+export async function syncProductPhotos(
+  productId: string,
+  colorVariantId: string | null,
+  photoUrls: string[]
+): Promise<{ imageUrl: string; imageUrls: string[]; colorVariants?: ProductColorVariant[] }> {
   const docPath = `${PRODUCTS_COLLECTION}/${productId}`;
+  const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+  const uploadedPhotoRefs: ReturnType<typeof ref>[] = [];
   try {
-    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+    const productSnapshot = await getDoc(docRef);
+    if (!productSnapshot.exists()) {
+      throw new Error(`No existe el producto ${productId} en Firestore.`);
+    }
+    const productData = productSnapshot.data();
+    const previousPhotos = colorVariantId
+      ? ((productData.colorVariants || []).find((variant: ProductColorVariant) => variant.id === colorVariantId)?.photos || [])
+      : (productData.imageUrls?.length ? productData.imageUrls : productData.imageUrl ? [productData.imageUrl] : []);
+    const uploadedPhotos: string[] = [];
+    for (const photoUrl of photoUrls) {
+      if (!photoUrl.startsWith('data:')) {
+        uploadedPhotos.push(photoUrl);
+        continue;
+      }
+      const photoRef = ref(storage, `products/${productId}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`);
+      uploadedPhotoRefs.push(photoRef);
+      const uploadedPhoto = await uploadString(photoRef, photoUrl, 'data_url', { contentType: 'image/jpeg' });
+      uploadedPhotos.push(await getDownloadURL(uploadedPhoto.ref));
+    }
+
+    let updatedVariants = productData.colorVariants as ProductColorVariant[] | undefined;
+    let imageUrls = productData.imageUrls || [];
+    if (colorVariantId) {
+      if (!Array.isArray(updatedVariants) || !updatedVariants.some(variant => variant.id === colorVariantId)) {
+        throw new Error('No se encontró el color seleccionado para guardar sus fotos.');
+      }
+      updatedVariants = updatedVariants.map(variant =>
+        variant.id === colorVariantId ? { ...variant, photos: uploadedPhotos } : variant
+      );
+      imageUrls = updatedVariants.flatMap(variant => variant.photos || []);
+    } else {
+      imageUrls = uploadedPhotos;
+    }
+
+    const imageUrl = colorVariantId
+      ? updatedVariants?.find(variant => variant.id === colorVariantId)?.photos[0]
+        || updatedVariants?.flatMap(variant => variant.photos || [])[0]
+        || ''
+      : uploadedPhotos[0] || '';
+
     await updateDoc(docRef, {
-      imageUrl,
+      ...(colorVariantId ? { colorVariants: updatedVariants } : { imageUrls }),
+      imageUrl: imageUrl || '',
       updatedAt: new Date().toISOString()
     });
+
+    const retainedPhotos = new Set(uploadedPhotos);
+    await Promise.all(previousPhotos
+      .filter((photoUrl: string) => !retainedPhotos.has(photoUrl) && photoUrl.startsWith('https://firebasestorage.googleapis.com/'))
+      .map((photoUrl: string) => deleteObject(ref(storage, photoUrl)).catch((error: unknown) => {
+        console.warn('Could not remove previous product photo from Storage:', error);
+      })));
+
+    return { imageUrl, imageUrls, colorVariants: updatedVariants };
   } catch (error) {
+    await Promise.all(uploadedPhotoRefs.map(photoRef => deleteObject(photoRef).catch(cleanupError => {
+      console.warn('Could not remove an unsaved product photo from Storage:', cleanupError);
+    })));
     handleFirestoreError(error, OperationType.UPDATE, docPath);
+    throw error;
   }
 }
 

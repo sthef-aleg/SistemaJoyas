@@ -8,6 +8,10 @@ import {
 import { Product, JewelryCategory, JewelryMaterial, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
 import { formatMoney, StoreSettings } from '../utils/storage';
 
+const hasAllProductPhotos = (product: Product) => product.colorVariants?.length
+  ? product.colorVariants.every(variant => variant.photos?.length > 0)
+  : Boolean(product.imageUrls?.length || product.imageUrl);
+
 interface InventoryViewProps {
   products: Product[];
   onOpenAddModal: () => void;
@@ -43,7 +47,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   // Photo statistics (for tracking catalog photo progress from smartphone)
   const photoStats = useMemo(() => {
-    const withPhoto = products.filter(p => !!p.imageUrl).length;
+    const withPhoto = products.filter(hasAllProductPhotos).length;
     const pending = products.length - withPhoto;
     const percent = products.length > 0 ? Math.round((withPhoto / products.length) * 100) : 0;
     return { withPhoto, pending, percent };
@@ -60,7 +64,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     products.forEach(p => {
       totalPieces += p.stock;
       totalCostValue += p.costPrice * p.stock;
-      totalSellingValue += p.sellingPrice * p.stock;
+      totalSellingValue += p.colorVariants?.length
+        ? p.colorVariants.reduce((total, variant) => total + variant.sellingPrice * variant.stock, 0)
+        : p.sellingPrice * p.stock;
       if (p.stock === 0) {
         outOfStockCount++;
       } else if (p.stock <= p.minStockAlert) {
@@ -110,9 +116,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       // Photo status
       let matchPhoto = true;
       if (photoFilter === 'pending') {
-        matchPhoto = !item.imageUrl;
+        matchPhoto = !hasAllProductPhotos(item);
       } else if (photoFilter === 'with_photo') {
-        matchPhoto = !!item.imageUrl;
+        matchPhoto = hasAllProductPhotos(item);
       }
 
       return matchSearch && matchCat && matchMat && matchStock && matchPhoto;
@@ -144,9 +150,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     <div className="space-y-6">
       
       {/* Page Title & Main Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl xl:text-3xl font-bold text-stone-900 tracking-tight">
             Control de Stock e Inventario
           </h1>
           <div className="flex items-center gap-2 text-xs text-stone-500 mt-1">
@@ -402,7 +408,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             {photoStats.pending > 0 && (
               <button
                 onClick={() => {
-                  const firstPending = products.find(p => !p.imageUrl);
+                  const firstPending = products.find(p => !hasAllProductPhotos(p));
                   if (firstPending) onOpenPhotoModal(firstPending);
                 }}
                 className="px-3 py-1.5 bg-stone-900 text-amber-300 hover:bg-stone-800 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
@@ -500,8 +506,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 filteredProducts.map(product => {
                   const isOutOfStock = product.stock === 0;
                   const isLowStock = !isOutOfStock && product.stock <= product.minStockAlert;
-                  const profit = product.sellingPrice - product.costPrice;
-                  const margin = product.sellingPrice > 0 ? ((profit / product.sellingPrice) * 100).toFixed(0) : '0';
+                  const averageSellingPrice = product.colorVariants?.length && product.stock > 0
+                    ? product.colorVariants.reduce((total, variant) => total + variant.sellingPrice * variant.stock, 0) / product.stock
+                    : product.sellingPrice;
+                  const profit = averageSellingPrice - product.costPrice;
+                  const margin = averageSellingPrice > 0 ? ((profit / averageSellingPrice) * 100).toFixed(0) : '0';
 
                   return (
                     <tr 
@@ -563,6 +572,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                                 ))}
                               </div>
                             )}
+                            {product.colorVariants && product.colorVariants.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1 mt-1 text-[10px]">
+                                {product.colorVariants.map(variant => (
+                                  <span key={variant.id} className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-100">
+                                    {variant.color}: {variant.stock}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -596,7 +614,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       {/* Cost & Selling Price */}
                       <td className="py-3 px-4 text-right">
                         <div className="font-mono font-bold text-stone-900 text-xs tabular-nums">
-                          {formatMoney(product.sellingPrice, settings.currencySymbol)}
+                          {product.colorVariants?.length
+                            ? `Desde ${formatMoney(Math.min(...product.colorVariants.map(variant => variant.sellingPrice)), settings.currencySymbol)}`
+                            : formatMoney(product.sellingPrice, settings.currencySymbol)}
                         </div>
                         {product.wholesalePrice && product.wholesalePrice > 0 ? (
                           <div className="text-[10px] font-mono text-stone-500 tabular-nums">

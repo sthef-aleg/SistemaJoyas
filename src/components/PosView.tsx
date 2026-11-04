@@ -51,9 +51,10 @@ export const PosView: React.FC<PosViewProps> = ({
       setCart(prev => prev.map(item => {
         const prod = products.find(p => p.id === item.productId);
         if (!prod) return item;
+        const colorVariant = prod.colorVariants?.find(variant => variant.id === item.colorVariantId);
         const newUnitPrice = newTier === 'mayorista' && prod.wholesalePrice && prod.wholesalePrice > 0
           ? prod.wholesalePrice
-          : prod.sellingPrice;
+          : colorVariant?.sellingPrice ?? prod.sellingPrice;
         return {
           ...item,
           unitPrice: newUnitPrice,
@@ -100,7 +101,12 @@ export const PosView: React.FC<PosViewProps> = ({
   const changeDue = Math.max(0, cashNum - cartTotal);
 
   // Add product to cart
-  const handleAddToCart = (product: Product, size?: string) => {
+  const handleAddToCart = (product: Product, size?: string, colorVariantId?: string) => {
+    if (product.colorVariants?.length && !colorVariantId) {
+      setSizePickerProduct(product);
+      return;
+    }
+
     // If product has sizes and none passed, open size picker
     if (product.hasSizes && product.sizes && !size) {
       setSizePickerProduct(product);
@@ -108,7 +114,8 @@ export const PosView: React.FC<PosViewProps> = ({
     }
 
     // Determine current stock limit
-    let availableStock = product.stock;
+    const colorVariant = product.colorVariants?.find(variant => variant.id === colorVariantId);
+    let availableStock = colorVariant?.stock ?? product.stock;
     if (size && product.sizes) {
       const sizeObj = product.sizes.find(s => s.size === size);
       availableStock = sizeObj ? sizeObj.stock : 0;
@@ -118,7 +125,9 @@ export const PosView: React.FC<PosViewProps> = ({
 
     setCart(prev => {
       const existingIdx = prev.findIndex(item => 
-        item.productId === product.id && (size ? item.size === size : !item.size)
+        item.productId === product.id
+        && (size ? item.size === size : !item.size)
+        && (colorVariantId ? item.colorVariantId === colorVariantId : !item.colorVariantId)
       );
 
       if (existingIdx > -1) {
@@ -138,7 +147,7 @@ export const PosView: React.FC<PosViewProps> = ({
       } else {
         const activePrice = (priceTier === 'mayorista' && product.wholesalePrice && product.wholesalePrice > 0)
           ? product.wholesalePrice
-          : product.sellingPrice;
+          : colorVariant?.sellingPrice ?? product.sellingPrice;
 
         const newItem: SaleItem = {
           productId: product.id,
@@ -150,6 +159,8 @@ export const PosView: React.FC<PosViewProps> = ({
           unitPrice: activePrice,
           quantity: 1,
           size: size,
+          colorVariantId: colorVariant?.id,
+          color: colorVariant?.color,
           subtotal: activePrice
         };
         return [...prev, newItem];
@@ -172,6 +183,8 @@ export const PosView: React.FC<PosViewProps> = ({
     if (!originalProd) return;
 
     let maxStock = originalProd.stock;
+    const colorVariant = originalProd.colorVariants?.find(variant => variant.id === item.colorVariantId);
+    if (colorVariant) maxStock = colorVariant.stock;
     if (item.size && originalProd.sizes) {
       const sizeObj = originalProd.sizes.find(s => s.size === item.size);
       if (sizeObj) maxStock = sizeObj.stock;
@@ -450,7 +463,9 @@ export const PosView: React.FC<PosViewProps> = ({
                           {formatMoney(
                             priceTier === 'mayorista' && product.wholesalePrice && product.wholesalePrice > 0
                               ? product.wholesalePrice
-                              : product.sellingPrice,
+                              : product.colorVariants?.length
+                                ? Math.min(...product.colorVariants.map(variant => variant.sellingPrice))
+                                : product.sellingPrice,
                             settings.currencySymbol
                           )}
                         </span>
@@ -466,7 +481,7 @@ export const PosView: React.FC<PosViewProps> = ({
                         }`}
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>{product.hasSizes ? 'Talle' : 'Agregar'}</span>
+                        <span>{product.colorVariants?.length ? 'Color' : product.hasSizes ? 'Talle' : 'Agregar'}</span>
                       </button>
                     </div>
                   </div>
@@ -508,7 +523,7 @@ export const PosView: React.FC<PosViewProps> = ({
             ) : (
               cart.map((item, idx) => (
                 <div 
-                  key={`${item.productId}-${item.size || 'std'}`}
+                  key={`${item.productId}-${item.colorVariantId || 'std'}-${item.size || 'std'}`}
                   className="p-2.5 bg-stone-50 rounded-lg border border-stone-200/80 flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex-1 min-w-0">
@@ -518,6 +533,11 @@ export const PosView: React.FC<PosViewProps> = ({
                       {item.size && (
                         <span className="font-semibold text-stone-700 bg-stone-200 px-1.5 py-0.2 rounded text-[10px]">
                           Talle {item.size}
+                        </span>
+                      )}
+                      {item.color && (
+                        <span className="font-semibold text-stone-700 bg-amber-100 px-1.5 py-0.2 rounded text-[10px]">
+                          {item.color}
                         </span>
                       )}
                       <span>· {formatMoney(item.unitPrice, settings.currencySymbol)} c/u</span>
@@ -746,12 +766,14 @@ export const PosView: React.FC<PosViewProps> = ({
 
       </div>
 
-      {/* Ring Size Picker Modal */}
+      {/* Size and color picker */}
       {sizePickerProduct && (
         <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full p-5 border border-stone-200 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-stone-100">
-              <h4 className="font-semibold text-sm text-stone-900">Seleccionar Talle de Anillo</h4>
+              <h4 className="font-semibold text-sm text-stone-900">
+                {sizePickerProduct.colorVariants?.length ? 'Seleccionar color' : 'Seleccionar talle de anillo'}
+              </h4>
               <button onClick={() => setSizePickerProduct(null)} className="text-stone-400 hover:text-stone-700">
                 ✕
               </button>
@@ -760,26 +782,45 @@ export const PosView: React.FC<PosViewProps> = ({
               <p className="text-xs font-semibold text-stone-800">{sizePickerProduct.name}</p>
               <p className="text-[11px] text-stone-500 font-mono mt-0.5">{sizePickerProduct.sku}</p>
             </div>
-            <div className="space-y-1.5">
-              <span className="text-xs text-stone-600 block">Talles con disponibilidad:</span>
-              <div className="grid grid-cols-3 gap-2">
-                {sizePickerProduct.sizes?.map(s => (
-                  <button
-                    key={s.size}
-                    disabled={s.stock <= 0}
-                    onClick={() => handleAddToCart(sizePickerProduct, s.size)}
-                    className={`p-2 rounded-lg border text-center transition-all ${
-                      s.stock <= 0
-                        ? 'border-stone-200 bg-stone-50 text-stone-300 cursor-not-allowed line-through'
-                        : 'border-stone-300 hover:border-amber-600 hover:bg-amber-50/50 text-stone-900'
-                    }`}
-                  >
-                    <span className="block font-bold text-xs">Talle {s.size}</span>
-                    <span className="block text-[10px] text-stone-500">{s.stock} disp.</span>
-                  </button>
-                ))}
+            {sizePickerProduct.colorVariants?.length ? (
+              <div className="space-y-1.5">
+                <span className="text-xs text-stone-600 block">Colores disponibles:</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {sizePickerProduct.colorVariants.map(variant => (
+                    <button
+                      key={variant.id}
+                      disabled={variant.stock <= 0}
+                      onClick={() => handleAddToCart(sizePickerProduct, undefined, variant.id)}
+                      className="p-3 rounded-lg border border-stone-300 hover:border-amber-600 hover:bg-amber-50/50 text-left disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <span className="block font-bold text-xs">{variant.color}</span>
+                      <span className="block text-[10px] text-stone-500">{variant.stock} disp. · {formatMoney(variant.sellingPrice, settings.currencySymbol)}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-1.5">
+                <span className="text-xs text-stone-600 block">Talles con disponibilidad:</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {sizePickerProduct.sizes?.map(s => (
+                    <button
+                      key={s.size}
+                      disabled={s.stock <= 0}
+                      onClick={() => handleAddToCart(sizePickerProduct, s.size)}
+                      className={`p-2 rounded-lg border text-center transition-all ${
+                        s.stock <= 0
+                          ? 'border-stone-200 bg-stone-50 text-stone-300 cursor-not-allowed line-through'
+                          : 'border-stone-300 hover:border-amber-600 hover:bg-amber-50/50 text-stone-900'
+                      }`}
+                    >
+                      <span className="block font-bold text-xs">Talle {s.size}</span>
+                      <span className="block text-[10px] text-stone-500">{s.stock} disp.</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

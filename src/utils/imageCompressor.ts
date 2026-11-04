@@ -5,8 +5,8 @@
  */
 export async function compressImageFile(
   file: File,
-  maxDimension = 720,
-  quality = 0.82
+  maxDimension = 1600,
+  quality = 0.9
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -38,7 +38,7 @@ export async function compressImageFile(
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(event.target?.result as string);
+          reject(new Error('No se pudo preparar la imagen para guardarla'));
           return;
         }
 

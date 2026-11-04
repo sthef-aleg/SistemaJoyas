@@ -3,7 +3,7 @@ const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
 
 const ADMIN_EMAILS = new Set(['charms.py23@gmail.com', 'sthefalegre@gmail.com']);
-const EMPLOYEE_EMAILS = new Set(['ventas@joyascharms.com']);
+const EMPLOYEE_EMAILS = new Set(['ildasosa47@gmail.com', 'alegregranja@gmail.com']);
 const ALLOWED_EMAILS = new Set([...ADMIN_EMAILS, ...EMPLOYEE_EMAILS]);
 const app = initializeApp();
 const db = getFirestore(app);
@@ -89,8 +89,20 @@ function safeSaleItem(item, product, unitCost) {
 
   const unitPrice = finiteNumber(item.unitPrice, 'precio unitario');
   const size = typeof item.size === 'string' && item.size ? item.size : undefined;
+  const colorVariantId = typeof item.colorVariantId === 'string' && item.colorVariantId
+    ? item.colorVariantId
+    : undefined;
+  const colorVariant = Array.isArray(product.colorVariants)
+    ? product.colorVariants.find((variant) => variant.id === colorVariantId)
+    : null;
   if (product.hasSizes && !size) {
     throw new HttpsError('invalid-argument', 'Debes especificar el talle del artículo.');
+  }
+  if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0 && !colorVariant) {
+    throw new HttpsError('invalid-argument', 'Debes especificar el color del artículo.');
+  }
+  if (colorVariantId && !colorVariant) {
+    throw new HttpsError('invalid-argument', 'El color del artículo no existe en el catálogo.');
   }
 
   return {
@@ -103,6 +115,7 @@ function safeSaleItem(item, product, unitCost) {
     unitPrice,
     quantity,
     ...(size ? { size } : {}),
+    ...(colorVariant ? { colorVariantId: colorVariant.id, color: colorVariant.color } : {}),
     ...(typeof item.discountPercent === 'number' ? { discountPercent: item.discountPercent } : {}),
     subtotal: unitPrice * quantity
   };
@@ -162,16 +175,19 @@ exports.completeSale = onCall({ timeoutSeconds: 60 }, async (request) => {
         throw new HttpsError('failed-precondition', 'Falta información de un producto del catálogo.');
       }
 
+      const colorVariant = Array.isArray(product.colorVariants)
+        ? product.colorVariants.find((variant) => variant.id === item.colorVariantId)
+        : null;
       const expectedPrice = priceTier === 'mayorista' && Number(financial.wholesalePrice) > 0
         ? Number(financial.wholesalePrice)
-        : Number(product.sellingPrice);
+        : Number(colorVariant?.sellingPrice ?? product.sellingPrice);
       if (item.unitPrice !== expectedPrice) {
         throw new HttpsError('failed-precondition', 'El precio del catálogo cambió. Actualiza la venta e intenta de nuevo.');
       }
 
       const unitCost = finiteNumber(Number(financial.costPrice), 'costo');
       const normalizedItem = safeSaleItem(item, { ...product, id: item.productId }, unitCost);
-      const stockKey = `${item.productId}:${normalizedItem.size || ''}`;
+      const stockKey = `${item.productId}:${normalizedItem.size || ''}:${normalizedItem.colorVariantId || ''}`;
       quantitiesByProduct.set(stockKey, (quantitiesByProduct.get(stockKey) || 0) + normalizedItem.quantity);
       return normalizedItem;
     });
@@ -198,27 +214,47 @@ exports.completeSale = onCall({ timeoutSeconds: 60 }, async (request) => {
         throw new HttpsError('invalid-argument', 'El talle de un artículo no es válido.');
       }
 
-      if (product.hasSizes) {
+      if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+        const soldVariants = productItems.filter((item) => item.colorVariantId);
+        if (soldVariants.length !== productItems.length) {
+          throw new HttpsError('invalid-argument', 'El color de un artículo no es válido.');
+        }
+        const updatedVariants = product.colorVariants.map((variant) => {
+          const quantity = quantitiesByProduct.get(`${productId}::${variant.id}`) || 0;
+          if (quantity > variant.stock) {
+            throw new HttpsError('failed-precondition', `No hay suficiente stock de color ${variant.color} para ${product.name}.`);
+          }
+          return { ...variant, stock: variant.stock - quantity };
+        });
+        const updatedStock = updatedVariants.reduce((total, variant) => total + variant.stock, 0);
+        transaction.update(productRef, {
+          colorVariants: updatedVariants,
+          stock: updatedStock,
+          updatedAt: new Date().toISOString()
+        });
+      } else if (product.hasSizes) {
         updatedSizes = updatedSizes.map((stockItem) => {
-          const quantity = quantitiesByProduct.get(`${productId}:${stockItem.size}`) || 0;
+          const quantity = quantitiesByProduct.get(`${productId}:${stockItem.size}:`) || 0;
           if (quantity > stockItem.stock) {
             throw new HttpsError('failed-precondition', `No hay suficiente stock para ${product.name}, talle ${stockItem.size}.`);
           }
           return { ...stockItem, stock: stockItem.stock - quantity };
         });
       } else {
-        const quantity = quantitiesByProduct.get(`${productId}:`) || 0;
+        const quantity = quantitiesByProduct.get(`${productId}::`) || 0;
         if (quantity > product.stock) {
           throw new HttpsError('failed-precondition', `No hay suficiente stock para ${product.name}.`);
         }
       }
 
-      const totalQuantity = productItems.reduce((sum, item) => sum + item.quantity, 0);
-      transaction.update(productRef, {
-        stock: product.stock - totalQuantity,
-        sizes: updatedSizes,
-        updatedAt: new Date().toISOString()
-      });
+      if (!Array.isArray(product.colorVariants) || product.colorVariants.length === 0) {
+        const totalQuantity = productItems.reduce((sum, item) => sum + item.quantity, 0);
+        transaction.update(productRef, {
+          stock: product.stock - totalQuantity,
+          sizes: updatedSizes,
+          updatedAt: new Date().toISOString()
+        });
+      }
     }
 
     const costTotal = saleItems.reduce((sum, item) => sum + item.unitCost * item.quantity, 0);
@@ -257,6 +293,8 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
     || !validDocumentId(submittedReturn.productId)
     || (submittedReturn.saleId !== undefined && !validDocumentId(submittedReturn.saleId))
     || (submittedReturn.exchangedForProductId !== undefined && !validDocumentId(submittedReturn.exchangedForProductId))
+    || (submittedReturn.colorVariantId !== undefined && !validDocumentId(submittedReturn.colorVariantId))
+    || (submittedReturn.exchangedForColorVariantId !== undefined && !validDocumentId(submittedReturn.exchangedForColorVariantId))
     || !Number.isInteger(submittedReturn.quantity)
     || submittedReturn.quantity < 1
     || submittedReturn.quantity > 100
@@ -302,6 +340,20 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
     }
     const returnedProduct = returnedProductSnapshot.data();
     const returnedSize = typeof submittedReturn.size === 'string' ? submittedReturn.size : '';
+    const returnedColorVariantId = typeof submittedReturn.colorVariantId === 'string' ? submittedReturn.colorVariantId : '';
+    let returnedColorVariants = returnedProduct.colorVariants || [];
+    const returnedColorVariant = returnedColorVariants.find((variant) => variant.id === returnedColorVariantId);
+    if (returnedColorVariants.length > 0 && !returnedColorVariant) {
+      throw new HttpsError('invalid-argument', 'Debes especificar el color devuelto.');
+    }
+    if (returnedColorVariantId && !returnedColorVariant) {
+      throw new HttpsError('invalid-argument', 'El color devuelto no existe en el catálogo.');
+    }
+    if (returnedColorVariant && submittedReturn.resolution === 'reingreso_stock') {
+      returnedColorVariants = returnedColorVariants.map((variant) => variant.id === returnedColorVariantId
+        ? { ...variant, stock: variant.stock + submittedReturn.quantity }
+        : variant);
+    }
     let returnedSizes = returnedProduct.sizes || [];
     if (returnedProduct.hasSizes) {
       const sizeIndex = returnedSizes.findIndex((size) => size.size === returnedSize);
@@ -325,6 +377,7 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
       const soldItems = (sale.items || []).filter((item) =>
         item.productId === submittedReturn.productId
         && (item.size || '') === returnedSize
+        && (item.colorVariantId || '') === returnedColorVariantId
       );
       if (soldItems.length === 0) {
         throw new HttpsError('failed-precondition', 'El producto devuelto no aparece en la venta asociada.');
@@ -334,6 +387,7 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
         const previous = doc.data();
         return previous.productId === submittedReturn.productId
           && (previous.size || '') === returnedSize
+          && (previous.colorVariantId || '') === returnedColorVariantId
           ? total + Number(previous.quantity || 0)
           : total;
       }, 0);
@@ -346,6 +400,7 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
         const previous = doc.data();
         return previous.productId === submittedReturn.productId
           && (previous.size || '') === returnedSize
+          && (previous.colorVariantId || '') === returnedColorVariantId
           ? total + Number(previous.refundAmount || 0)
           : total;
       }, 0);
@@ -362,7 +417,8 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
       ref: returnedProductRef,
       product: returnedProduct,
       stockDelta: submittedReturn.resolution === 'reingreso_stock' ? submittedReturn.quantity : 0,
-      sizes: returnedSizes
+      sizes: returnedSizes,
+      colorVariants: returnedColorVariants
     }]]);
 
     if (exchangedProductRef) {
@@ -374,10 +430,24 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
         ref: exchangedProductRef,
         product: exchangedProduct,
         stockDelta: 0,
-        sizes: exchangedProduct.sizes || []
+        sizes: exchangedProduct.sizes || [],
+        colorVariants: exchangedProduct.colorVariants || []
       };
       update.stockDelta -= 1;
-      if (exchangedProduct.hasSizes) {
+      if (Array.isArray(exchangedProduct.colorVariants) && exchangedProduct.colorVariants.length > 0) {
+        const exchangedColorVariantId = typeof submittedReturn.exchangedForColorVariantId === 'string'
+          ? submittedReturn.exchangedForColorVariantId
+          : '';
+        const exchangedVariant = update.colorVariants.find((variant) => variant.id === exchangedColorVariantId);
+        if (!exchangedVariant || exchangedVariant.stock < 1) {
+          throw new HttpsError('failed-precondition', 'Selecciona un color con stock para el cambio.');
+        }
+        update.colorVariants = update.colorVariants.map((variant) => variant.id === exchangedColorVariantId
+          ? { ...variant, stock: variant.stock - 1 }
+          : variant);
+      } else if (submittedReturn.exchangedForColorVariantId) {
+        throw new HttpsError('invalid-argument', 'El producto de reemplazo no tiene variantes de color.');
+      } else if (exchangedProduct.hasSizes) {
         const availableIndex = update.sizes.findIndex((size) => size.stock > 0);
         if (availableIndex < 0) {
           throw new HttpsError('failed-precondition', 'No hay stock disponible para el producto del cambio.');
@@ -398,6 +468,9 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
       transaction.update(update.ref, {
         stock: update.product.stock + update.stockDelta,
         sizes: update.sizes,
+        ...(Array.isArray(update.product.colorVariants) && update.product.colorVariants.length > 0
+          ? { colorVariants: update.colorVariants }
+          : {}),
         updatedAt: new Date().toISOString()
       });
     }
@@ -411,6 +484,10 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
       productName: returnedProduct.name,
       sku: returnedProduct.sku,
       ...(returnedSize ? { size: returnedSize } : {}),
+      ...(returnedColorVariant ? {
+        colorVariantId: returnedColorVariant.id,
+        color: returnedColorVariant.color
+      } : {}),
       quantity: submittedReturn.quantity,
       refundAmount: submittedReturn.refundAmount,
       reason: submittedReturn.reason,
@@ -419,6 +496,9 @@ exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
       ...(typeof submittedReturn.customerName === 'string' ? { customerName: submittedReturn.customerName.slice(0, 200) } : {}),
       ...(exchangedProductRef ? {
         exchangedForProductId: exchangedProductSnapshot.id,
+        ...(typeof submittedReturn.exchangedForColorVariantId === 'string'
+          ? { exchangedForColorVariantId: submittedReturn.exchangedForColorVariantId }
+          : {}),
         exchangedForProductName: exchangedProductSnapshot.data().name
       } : {}),
       differenceAmount: submittedReturn.differenceAmount

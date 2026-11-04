@@ -6,7 +6,8 @@ const ADMIN_EMAILS = new Set([
 ]);
 
 const EMPLOYEE_EMAILS = new Set([
-  'ventas@joyascharms.com',
+  'ildasosa47@gmail.com',
+  'alegregranja@gmail.com',
 ]);
 
 export function getUserRole(email: string | null | undefined): UserRole | null {
