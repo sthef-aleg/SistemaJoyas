@@ -368,7 +368,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               </div>
               <p className="text-[11px] text-stone-600">
                 {photoStats.pending > 0 
-                  ? `${photoStats.pending} joyas pendientes. Sube o toma fotos directamente con el celular.` 
+                  ? `${photoStats.pending} joyas pendientes. Abre “Fotos” en una joya para subir imágenes o elegir las que ya cargaste en Firebase.`
                   : '¡Felicitaciones! Todas las joyas del catálogo tienen foto cargada.'}
               </p>
             </div>
@@ -414,7 +414,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 className="px-3 py-1.5 bg-stone-900 text-amber-300 hover:bg-stone-800 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>Fotografiar Siguiente</span>
+                <span>Subir fotos</span>
               </button>
             )}
           </div>
@@ -523,7 +523,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenPhotoModal(product)}
-                            title={product.imageUrl ? "Ver / cambiar foto de la joya" : "📸 Tomar foto con celular"}
+                            title="Subir fotos o elegir imágenes ya cargadas en Firebase"
+                            aria-label={`Subir o elegir fotos para ${product.name}`}
                             className="w-12 h-12 rounded-xl bg-stone-100 overflow-hidden border border-stone-200 shrink-0 relative group/thumb cursor-pointer hover:border-amber-500 transition-all text-left"
                           >
                             {product.imageUrl ? (
@@ -672,14 +673,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => onOpenPhotoModal(product)}
-                            title={product.imageUrl ? "Ver o cambiar foto con celular" : "📸 Tomar foto con celular"}
-                            className={`p-1.5 rounded transition-colors ${
+                            title="Subir fotos o elegir imágenes ya cargadas en Firebase"
+                            aria-label={`Subir o elegir fotos para ${product.name}`}
+                            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded transition-colors text-[11px] ${
                               product.imageUrl 
-                                ? 'text-stone-500 hover:text-amber-800 hover:bg-amber-50' 
-                                : 'text-amber-800 bg-amber-100/90 hover:bg-amber-200 font-bold shadow-2xs'
+                                ? 'text-stone-600 hover:text-amber-800 hover:bg-amber-50'
+                                : 'text-amber-900 bg-amber-100/90 hover:bg-amber-200 font-semibold shadow-2xs'
                             }`}
                           >
                             <Camera className="w-3.5 h-3.5" />
+                            <span>Fotos</span>
                           </button>
                           {userRole === 'admin' && (
                             <button

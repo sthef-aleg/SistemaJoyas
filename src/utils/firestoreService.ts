@@ -11,7 +11,7 @@ import {
   deleteField
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { deleteObject, getDownloadURL, ref, uploadString } from 'firebase/storage';
+import { deleteObject, getDownloadURL, list, ref, uploadString } from 'firebase/storage';
 import { db, functions, handleFirestoreError, OperationType, storage } from '../firebase';
 import { Product, ProductColorVariant, Sale, ReturnRecord, StockAdjustment, UserRole } from '../types/jewelry';
 
@@ -21,6 +21,27 @@ const RETURNS_COLLECTION = 'returns';
 const ADJUSTMENTS_COLLECTION = 'adjustments';
 const PRODUCT_FINANCIALS_COLLECTION = 'productFinancials';
 const SALE_FINANCIALS_COLLECTION = 'saleFinancials';
+
+export interface StoredProductPhoto {
+  name: string;
+  url: string;
+}
+
+export async function listUploadedProductPhotos(pageToken?: string): Promise<{
+  photos: StoredProductPhoto[];
+  nextPageToken?: string;
+}> {
+  const result = await list(ref(storage), {
+    maxResults: 24,
+    ...(pageToken ? { pageToken } : {})
+  });
+  const imageItems = result.items.filter(item => /\.(jpe?g|png|webp)$/i.test(item.name));
+  const photos = await Promise.all(imageItems.map(async item => ({
+    name: item.name,
+    url: await getDownloadURL(item)
+  })));
+  return { photos, nextPageToken: result.nextPageToken };
+}
 
 /**
  * Real-time listener for products catalog
@@ -288,11 +309,16 @@ export async function syncProductPhotos(
     });
 
     const retainedPhotos = new Set(uploadedPhotos);
-    await Promise.all(previousPhotos
-      .filter((photoUrl: string) => !retainedPhotos.has(photoUrl) && photoUrl.startsWith('https://firebasestorage.googleapis.com/'))
-      .map((photoUrl: string) => deleteObject(ref(storage, photoUrl)).catch((error: unknown) => {
-        console.warn('Could not remove previous product photo from Storage:', error);
-      })));
+    const productPhotoRefs: ReturnType<typeof ref>[] = previousPhotos.flatMap((photoUrl: string): ReturnType<typeof ref>[] => {
+      if (retainedPhotos.has(photoUrl) || !photoUrl.startsWith('https://firebasestorage.googleapis.com/')) {
+        return [];
+      }
+      const photoRef = ref(storage, photoUrl);
+      return photoRef.fullPath.startsWith(`products/${productId}/`) ? [photoRef] : [];
+    });
+    await Promise.all(productPhotoRefs.map((photoRef: ReturnType<typeof ref>) => deleteObject(photoRef).catch((error: unknown) => {
+      console.warn('Could not remove previous product photo from Storage:', error);
+    })));
 
     return { imageUrl, imageUrls, colorVariants: updatedVariants };
   } catch (error) {

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { X, Camera, Image as ImageIcon, Trash2, Check, ArrowRight, ArrowLeft, Loader2, Sparkles, Tag } from 'lucide-react';
 import { Product, CATEGORY_LABELS, MATERIAL_LABELS } from '../types/jewelry';
 import { compressImageFile } from '../utils/imageCompressor';
+import { listUploadedProductPhotos, StoredProductPhoto } from '../utils/firestoreService';
 
 interface JewelryPhotoModalProps {
   isOpen: boolean;
@@ -26,6 +27,11 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [isPhotoLibraryOpen, setIsPhotoLibraryOpen] = useState(false);
+  const [isLoadingPhotoLibrary, setIsLoadingPhotoLibrary] = useState(false);
+  const [uploadedPhotos, setUploadedPhotos] = useState<StoredProductPhoto[]>([]);
+  const [selectedUploadedPhotoUrls, setSelectedUploadedPhotoUrls] = useState<string[]>([]);
+  const [photoLibraryPageToken, setPhotoLibraryPageToken] = useState<string | null>(null);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -41,6 +47,8 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
       setActivePhotoIndex(0);
       setSuccessMsg('');
       setErrorMsg('');
+      setIsPhotoLibraryOpen(false);
+      setSelectedUploadedPhotoUrls([]);
     }
   }, [product?.id]);
 
@@ -60,7 +68,7 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
   const nextProduct = currentIdxInAll < products.length - 1 ? products[currentIdxInAll + 1] : null;
   const selectedColorVariant = product.colorVariants?.find(variant => variant.id === selectedColorVariantId);
 
-  const persistPhotos = async (nextPhotos: string[]) => {
+  const persistPhotos = async (nextPhotos: string[]): Promise<boolean> => {
     try {
       setIsProcessing(true);
       setSuccessMsg('');
@@ -70,11 +78,44 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
       setActivePhotoIndex(Math.max(0, nextPhotos.length - 1));
       setSuccessMsg('¡Fotos guardadas correctamente!');
       setTimeout(() => setSuccessMsg(''), 2500);
+      return true;
     } catch (err) {
       console.error('Error saving product photos:', err);
       setErrorMsg('No se pudieron guardar las fotos en la nube. Verifica que Firebase Storage esté habilitado y vuelve a intentar.');
+      return false;
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const loadUploadedPhotos = async (reset = false) => {
+    try {
+      setIsLoadingPhotoLibrary(true);
+      setErrorMsg('');
+      const page = await listUploadedProductPhotos(reset ? undefined : photoLibraryPageToken || undefined);
+      setUploadedPhotos(previous => reset ? page.photos : [...previous, ...page.photos]);
+      setPhotoLibraryPageToken(page.nextPageToken || null);
+      if (reset) setSelectedUploadedPhotoUrls([]);
+    } catch (err) {
+      console.error('Error listing uploaded Firebase photos:', err);
+      setErrorMsg('No se pudieron cargar las fotos de Firebase. Verifica tu acceso e inténtalo de nuevo.');
+    } finally {
+      setIsLoadingPhotoLibrary(false);
+    }
+  };
+
+  const addSelectedUploadedPhotos = async () => {
+    const selectedUrls = uploadedPhotos
+      .filter(photo => selectedUploadedPhotoUrls.includes(photo.url))
+      .map(photo => photo.url)
+      .filter(url => !previewUrls.includes(url));
+    if (selectedUrls.length === 0) {
+      setErrorMsg('Selecciona al menos una foto que todavía no esté en esta galería.');
+      return;
+    }
+    if (await persistPhotos([...previewUrls, ...selectedUrls])) {
+      setIsPhotoLibraryOpen(false);
+      setSelectedUploadedPhotoUrls([]);
     }
   };
 
@@ -167,6 +208,8 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
                   setSelectedColorVariantId(variantId);
                   setPreviewUrls(variant?.photos || []);
                   setActivePhotoIndex(0);
+                  setIsPhotoLibraryOpen(false);
+                  setSelectedUploadedPhotoUrls([]);
                 }}
                 className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
               >
@@ -256,6 +299,87 @@ export const JewelryPhotoModal: React.FC<JewelryPhotoModalProps> = ({
               {errorMsg}
             </div>
           )}
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                const nextOpen = !isPhotoLibraryOpen;
+                setIsPhotoLibraryOpen(nextOpen);
+                if (nextOpen && uploadedPhotos.length === 0) void loadUploadedPhotos(true);
+              }}
+              disabled={isProcessing || isLoadingPhotoLibrary}
+              className="w-full py-2.5 px-4 bg-amber-50 text-amber-950 hover:bg-amber-100 rounded-xl font-semibold text-xs border border-amber-200 flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>{isPhotoLibraryOpen ? 'Ocultar fotos ya cargadas' : 'Elegir fotos ya cargadas en Firebase'}</span>
+            </button>
+
+            {isPhotoLibraryOpen && (
+              <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-3">
+                <p className="text-xs text-stone-600">
+                  Selecciona las fotos que ya subiste al bucket y agrégalas a {selectedColorVariant ? `este color (${selectedColorVariant.color})` : 'esta joya'}.
+                </p>
+                {isLoadingPhotoLibrary ? (
+                  <div className="flex items-center justify-center gap-2 py-5 text-xs text-stone-500">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Cargando fotos de Firebase...
+                  </div>
+                ) : uploadedPhotos.length > 0 ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto">
+                    {uploadedPhotos.map(photo => {
+                      const isSelected = selectedUploadedPhotoUrls.includes(photo.url);
+                      return (
+                        <button
+                          key={photo.url}
+                          type="button"
+                          aria-label={`${isSelected ? 'Quitar selección de' : 'Seleccionar'} foto ${photo.name}`}
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedUploadedPhotoUrls(previous =>
+                            isSelected
+                              ? previous.filter(url => url !== photo.url)
+                              : [...previous, photo.url]
+                          )}
+                          className={`relative aspect-square overflow-hidden rounded-lg border-2 bg-white ${isSelected ? 'border-amber-600 ring-2 ring-amber-200' : 'border-stone-200'}`}
+                        >
+                          <img src={photo.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                          {isSelected && (
+                            <span className="absolute right-1 top-1 rounded-full bg-amber-700 p-1 text-white">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="py-4 text-center text-xs text-stone-500">
+                    No se encontraron fotos compatibles en la carpeta principal de Firebase Storage.
+                  </p>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  {photoLibraryPageToken && (
+                    <button
+                      type="button"
+                      onClick={() => void loadUploadedPhotos()}
+                      disabled={isLoadingPhotoLibrary}
+                      className="px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-200 rounded-lg disabled:opacity-50"
+                    >
+                      Cargar más fotos
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void addSelectedUploadedPhotos()}
+                    disabled={isProcessing || selectedUploadedPhotoUrls.length === 0}
+                    className="ml-auto px-3 py-2 bg-amber-800 text-white hover:bg-amber-700 rounded-lg text-xs font-semibold disabled:opacity-50"
+                  >
+                    Agregar seleccionadas ({selectedUploadedPhotoUrls.length})
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Action Buttons for Mobile Phone */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
