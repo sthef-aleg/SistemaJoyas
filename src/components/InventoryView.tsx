@@ -367,9 +367,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-stone-600">
-                {photoStats.pending > 0 
-                  ? `${photoStats.pending} joyas pendientes. Abre “Fotos” en una joya para subir imágenes o elegir las que ya cargaste en Firebase.`
-                  : '¡Felicitaciones! Todas las joyas del catálogo tienen foto cargada.'}
+                {products.length === 0
+                  ? 'Primero registra una joya; luego podrás asociarle las fotos que ya cargaste en Firebase.'
+                  : photoStats.pending > 0
+                    ? `${photoStats.pending} joyas pendientes. Abre “Fotos” en una joya para elegir las imágenes que ya cargaste en Firebase.`
+                    : '¡Felicitaciones! Todas las joyas del catálogo tienen foto cargada.'}
               </p>
             </div>
           </div>
@@ -405,7 +407,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               </button>
             </div>
 
-            {photoStats.pending > 0 && (
+            {products.length === 0 && userRole === 'admin' ? (
+              <button
+                type="button"
+                onClick={onOpenAddModal}
+                className="px-3 py-1.5 bg-stone-900 text-amber-300 hover:bg-stone-800 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Crear joya para agregar fotos</span>
+              </button>
+            ) : photoStats.pending > 0 && products.length > 0 ? (
               <button
                 onClick={() => {
                   const firstPending = products.find(p => !hasAllProductPhotos(p));
@@ -416,7 +427,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <Camera className="w-3.5 h-3.5" />
                 <span>Subir fotos</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -582,6 +593,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                                 ))}
                               </div>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => onOpenPhotoModal(product)}
+                              aria-label={`Subir o elegir fotos para ${product.name}`}
+                              className="mt-1 inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 sm:hidden"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                              <span>Fotos</span>
+                            </button>
                           </div>
                         </div>
                       </td>
