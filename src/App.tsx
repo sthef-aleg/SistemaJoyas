@@ -229,7 +229,8 @@ export default function App() {
 
   // Product CRUD with Cloud Sync
   const handleSaveProduct = async (savedProduct: Product) => {
-    if (userRole !== 'admin') return;
+    if (!userRole || (userRole === 'vendedor' && visibleProducts.some(p => p.id === savedProduct.id))) return;
+    const previousProducts = visibleProducts;
     let updated: Product[];
     const exists = visibleProducts.some(p => p.id === savedProduct.id);
     if (exists) {
@@ -244,12 +245,14 @@ export default function App() {
       saveStoredProducts(updated);
     } catch (e) {
       console.error('Error syncing product to cloud:', e);
+      setProducts(previousProducts);
+      saveStoredProducts(previousProducts);
       setDataError('No se pudo guardar el producto. Verifica los permisos y la conexión.');
     }
   };
 
   const handleSaveProductPhotos = async (productId: string, colorVariantId: string | null, photoUrls: string[]) => {
-    const syncedPhotos = await syncProductPhotos(productId, colorVariantId, photoUrls);
+    const syncedPhotos = await syncProductPhotos(productId, colorVariantId, photoUrls, userRole || 'vendedor');
     const updated = visibleProducts.map(p =>
       p.id === productId ? {
         ...p,
@@ -570,7 +573,7 @@ export default function App() {
       </footer>
 
       {/* Modals */}
-      {userRole === 'admin' && (
+      {userRole && (
         <ProductModal
           isOpen={isProductModalOpen}
           onClose={() => setIsProductModalOpen(false)}

@@ -33,10 +33,20 @@ service cloud.firestore {
         && data.stock is number && data.stock >= 0;
     }
 
+    function hasOnlyPublicProductFields(data) {
+      return data.keys().hasOnly([
+        'id', 'sku', 'name', 'category', 'material', 'sellingPrice', 'stock',
+        'minStockAlert', 'hasSizes', 'sizes', 'imageUrl', 'imageUrls',
+        'colorVariants', 'barcode', 'description', 'supplier', 'waterproof',
+        'hypoallergenic', 'createdAt', 'updatedAt'
+      ]);
+    }
+
     match /products/{productId} {
       allow read: if hasNoPrivateProductFields(resource.data);
-      allow create: if isAdministrator()
+      allow create: if isAuthorizedUser()
         && hasValidPublicProduct(request.resource.data)
+        && (isAdministrator() || hasOnlyPublicProductFields(request.resource.data))
         && productId.size() > 0 && productId.size() <= 128;
       allow update: if (isAdministrator()
           && hasValidPublicProduct(request.resource.data)

@@ -165,6 +165,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {(userRole === 'admin' || userRole === 'vendedor') && (
+            <button
+              onClick={onOpenAddModal}
+              className="px-4 py-2 text-xs font-semibold tracking-wide uppercase bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Nueva Joya / Modelo</span>
+            </button>
+          )}
+
           {userRole === 'admin' && (
             <>
               <button
@@ -173,14 +183,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               >
                 <Sparkles className="w-4 h-4 text-amber-300" />
                 <span>Cargar Pedido Agosto / Excel</span>
-              </button>
-
-              <button
-                onClick={onOpenAddModal}
-                className="px-4 py-2 text-xs font-semibold tracking-wide uppercase bg-stone-900 text-amber-100 hover:bg-stone-800 rounded-lg transition-colors shadow-sm flex items-center gap-2 whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Nueva Joya / Modelo</span>
               </button>
             </>
           )}

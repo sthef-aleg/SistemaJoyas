@@ -242,9 +242,12 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
       }, { merge: true });
       await batch.commit();
     } else {
-      await updateDoc(docRef, {
-        stock: product.stock,
-        sizes: product.sizes || [],
+      const { costPrice, wholesalePrice, ...productFields } = product;
+      const publicProduct = Object.fromEntries(
+        Object.entries(productFields).filter(([, value]) => value !== undefined)
+      );
+      await setDoc(docRef, {
+        ...publicProduct,
         updatedAt
       });
     }
@@ -259,7 +262,8 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
 export async function syncProductPhotos(
   productId: string,
   colorVariantId: string | null,
-  photoUrls: string[]
+  photoUrls: string[],
+  userRole: UserRole
 ): Promise<{ imageUrl: string; imageUrls: string[]; colorVariants?: ProductColorVariant[] }> {
   const docPath = `${PRODUCTS_COLLECTION}/${productId}`;
   const docRef = doc(db, PRODUCTS_COLLECTION, productId);
@@ -305,11 +309,16 @@ export async function syncProductPhotos(
         || ''
       : uploadedPhotos[0] || '';
 
-    await updateDoc(docRef, {
-      ...(colorVariantId ? { colorVariants: updatedVariants } : { imageUrls }),
-      imageUrl: imageUrl || '',
-      updatedAt: new Date().toISOString()
-    });
+    if (userRole === 'vendedor') {
+      const savePhotos = httpsCallable(functions, 'updateProductPhotos');
+      await savePhotos({ productId, colorVariantId, photoUrls: uploadedPhotos });
+    } else {
+      await updateDoc(docRef, {
+        ...(colorVariantId ? { colorVariants: updatedVariants } : { imageUrls }),
+        imageUrl: imageUrl || '',
+        updatedAt: new Date().toISOString()
+      });
+    }
 
     const retainedPhotos = new Set(uploadedPhotos);
     const productPhotoRefs: ReturnType<typeof ref>[] = previousPhotos.flatMap((photoUrl: string): ReturnType<typeof ref>[] => {

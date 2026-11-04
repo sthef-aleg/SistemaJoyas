@@ -162,7 +162,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setError('No repitas el mismo color en las variantes.');
       return;
     }
-    if (colorVariants.some(variant => variant.sellingPrice < costPrice)) {
+    if (userRole === 'admin' && colorVariants.some(variant => variant.sellingPrice < costPrice)) {
       setError('El precio de venta de cada color no debería ser inferior al costo.');
       return;
     }

@@ -166,12 +166,16 @@ exports.completeSale = onCall({ timeoutSeconds: 60 }, async (request) => {
     ]);
 
     const products = new Map(productSnapshots.map((snapshot) => [snapshot.id, snapshot.data()]));
-    const financials = new Map(financialSnapshots.map((snapshot) => [snapshot.id, snapshot.data()]));
+    const financials = new Map(
+      financialSnapshots
+        .filter((snapshot) => snapshot.exists)
+        .map((snapshot) => [snapshot.id, snapshot.data()])
+    );
     const quantitiesByProduct = new Map();
     const saleItems = lineItems.map((item) => {
       const product = products.get(item.productId);
-      const financial = financials.get(item.productId);
-      if (!product || !financial) {
+      const financial = financials.get(item.productId) || { costPrice: 0, wholesalePrice: 0 };
+      if (!product) {
         throw new HttpsError('failed-precondition', 'Falta información de un producto del catálogo.');
       }
 
@@ -280,6 +284,54 @@ exports.completeSale = onCall({ timeoutSeconds: 60 }, async (request) => {
   });
 
   return { saleId: submittedSale.id };
+});
+
+exports.updateProductPhotos = onCall({ timeoutSeconds: 60 }, async (request) => {
+  requireAuthorizedUser(request);
+  const { productId, colorVariantId, photoUrls } = request.data || {};
+
+  if (
+    !validDocumentId(productId)
+    || (colorVariantId !== null && (typeof colorVariantId !== 'string' || colorVariantId.length > 128))
+    || !Array.isArray(photoUrls)
+    || photoUrls.length > 50
+    || photoUrls.some((url) => (
+      typeof url !== 'string'
+      || url.length > 2048
+      || !url.startsWith('https://')
+    ))
+  ) {
+    throw new HttpsError('invalid-argument', 'Los datos de las fotos no son válidos.');
+  }
+
+  const productRef = db.collection('products').doc(productId);
+  await db.runTransaction(async (transaction) => {
+    const productSnapshot = await transaction.get(productRef);
+    if (!productSnapshot.exists) {
+      throw new HttpsError('not-found', 'No se encontró el producto.');
+    }
+
+    const product = productSnapshot.data();
+    const updates = { imageUrl: photoUrls[0] || '', updatedAt: new Date().toISOString() };
+    if (colorVariantId !== null) {
+      if (!Array.isArray(product.colorVariants)) {
+        throw new HttpsError('failed-precondition', 'El producto no tiene variantes de color.');
+      }
+      const variantExists = product.colorVariants.some((variant) => variant.id === colorVariantId);
+      if (!variantExists) {
+        throw new HttpsError('not-found', 'No se encontró el color seleccionado.');
+      }
+      updates.colorVariants = product.colorVariants.map((variant) => (
+        variant.id === colorVariantId ? { ...variant, photos: photoUrls } : variant
+      ));
+      updates.imageUrl = updates.colorVariants.find((variant) => variant.photos?.length)?.photos[0] || '';
+    } else {
+      updates.imageUrls = photoUrls;
+    }
+    transaction.update(productRef, updates);
+  });
+
+  return { productId };
 });
 
 exports.completeReturn = onCall({ timeoutSeconds: 60 }, async (request) => {
