@@ -103,6 +103,52 @@ service cloud.firestore {
       allow read, write: if isAuthorizedUser();
     }
 
+    match /customers/{customerId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == customerId;
+      }
+
+      function hasValidCustomerProfile() {
+        return request.resource.data.keys().hasAll([
+            'uid', 'email', 'firstName', 'lastName', 'phone', 'address',
+            'birthday', 'acceptedPrivacy', 'consentAt', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'uid', 'email', 'firstName', 'lastName', 'phone', 'address',
+            'birthday', 'acceptedPrivacy', 'consentAt', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.uid == customerId
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.firstName is string
+          && request.resource.data.firstName.size() > 0
+          && request.resource.data.firstName.size() <= 80
+          && request.resource.data.lastName is string
+          && request.resource.data.lastName.size() > 0
+          && request.resource.data.lastName.size() <= 80
+          && request.resource.data.phone is string
+          && request.resource.data.phone.size() > 0
+          && request.resource.data.phone.size() <= 40
+          && request.resource.data.address is string
+          && request.resource.data.address.size() <= 300
+          && request.resource.data.birthday is string
+          && request.resource.data.birthday.size() == 10
+          && request.resource.data.acceptedPrivacy == true
+          && request.resource.data.consentAt is string
+          && request.resource.data.consentAt.size() <= 40
+          && request.resource.data.createdAt is string
+          && request.resource.data.createdAt.size() <= 40
+          && request.resource.data.updatedAt is string
+          && request.resource.data.updatedAt.size() <= 40;
+      }
+
+      allow read: if isOwner() || isAdministrator();
+      allow create: if isOwner() && hasValidCustomerProfile();
+      allow update: if isOwner()
+        && hasValidCustomerProfile()
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

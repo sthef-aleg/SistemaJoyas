@@ -74,8 +74,14 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
       && /charms? italianos?|encantos? italianos?|dijes? italianos?/.test(normalizedName);
   };
 
+  const isItalianBraceletName = (name: string): boolean => {
+    const normalizedName = (name || '').toLowerCase();
+    return /^(pulsera|brazalete)\b.*\bitalian(?:o|a|os|as)?\b|^italian(?:o|a|os|as)?\b.*\b(pulsera|brazalete)\b/.test(normalizedName);
+  };
+
   const detectCategory = (name: string): JewelryCategory => {
     const n = (name || '').toLowerCase();
+    if (isItalianBraceletName(n)) return 'pulseras_italianos';
     if (isItalianCharmName(n)) return 'charms_italianos';
     if (n.includes('reloj')) return 'relojes';
     if (n.includes('anillo')) return 'anillos';
@@ -124,8 +130,16 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         'aros colgante': 'aros',
         'charms encanto italiano': 'charms_italianos',
         'charms italianos': 'charms_italianos',
+        'charms_italianos': 'charms_italianos',
         'encanto italiano': 'charms_italianos',
         'dijes italianos': 'charms_italianos',
+        'pulsera italiana': 'pulseras_italianos',
+        'pulseras italianas': 'pulseras_italianos',
+        'pulseras italian charms': 'pulseras_italianos',
+        'pulseras italianos': 'pulseras_italianos',
+        'pulseras_italianos': 'pulseras_italianos',
+        'brazalete italiano': 'pulseras_italianos',
+        'brazaletes italianos': 'pulseras_italianos',
         'collar': 'collares',
         'pulsera': 'pulseras'
       };
@@ -147,7 +161,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
         if (!name && !rawSku) return;
 
-        const category: JewelryCategory = catMap[rawCat] || detectCategory(name);
+        const category: JewelryCategory = isItalianBraceletName(name)
+          ? 'pulseras_italianos'
+          : catMap[rawCat] || detectCategory(name);
         const material = detectMaterial(name);
         const sellingPrice = parseInt(rawPrice, 10) || 35000;
         const costPrice = Math.round(sellingPrice * 0.4);
@@ -308,10 +324,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const handleLoadAgostoOrder = () => {
     setPreviewProducts(AGOSTO_ORDER_PRODUCTS.map(product => ({
       ...product,
-      category: isItalianCharmName(product.name)
-        ? 'charms_italianos'
-        : /^(pulsera|brazalete)\b/i.test(product.name)
-          ? 'pulseras'
+      category: isItalianBraceletName(product.name)
+        ? 'pulseras_italianos'
+        : isItalianCharmName(product.name)
+          ? 'charms_italianos'
           : product.category
     })));
     setImportMode('replace');

@@ -362,7 +362,7 @@ VITE_FIREBASE_DB_ID=(default)`;
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] pb-1">
-                  {['todos', 'anillos', 'collares', 'pulseras', 'aros', 'dijes', 'charms_italianos'].map((cat) => (
+                  {['todos', 'anillos', 'collares', 'pulseras', 'pulseras_italianos', 'aros', 'dijes', 'charms_italianos'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setCategorySim(cat)}
@@ -372,7 +372,11 @@ VITE_FIREBASE_DB_ID=(default)`;
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                       }`}
                     >
-                      {cat === 'charms_italianos' ? 'Charms Italianos' : cat}
+                      {cat === 'charms_italianos'
+                        ? 'Charms Italianos'
+                        : cat === 'pulseras_italianos'
+                          ? 'Pulseras Italian Charms'
+                          : cat}
                     </button>
                   ))}
                 </div>

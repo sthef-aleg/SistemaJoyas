@@ -306,13 +306,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white text-stone-900 rounded-xl shadow-2xl max-w-2xl w-full my-8 border border-stone-200 overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-labelledby="product-modal-title" className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white text-stone-900 rounded-xl shadow-2xl max-w-2xl w-full my-auto sm:my-8 border border-stone-200 overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-stone-50/60">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-stone-100 bg-stone-50/60">
           <div>
-            <h2 className="font-display text-xl font-bold text-stone-900">
+            <h2 id="product-modal-title" className="font-display text-xl font-bold text-stone-900">
               {productToEdit ? 'Editar Joya / Artículo' : 'Registrar Nueva Joya en Inventario'}
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
@@ -320,7 +320,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar formulario de joya"
             className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-200/60 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -328,7 +330,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 text-sm">
+        <form onSubmit={handleSubmit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-5 text-sm">
           {error && (
             <div className="flex items-center gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs">
               <AlertCircle className="w-4 h-4 shrink-0" />
