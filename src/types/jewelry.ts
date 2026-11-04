@@ -5,6 +5,7 @@ export type JewelryCategory =
   | 'pulseras'
   | 'tobilleras'
   | 'dijes'
+  | 'charms_italianos'
   | 'sets'
   | 'relojes'
   | 'accesorios';
@@ -165,6 +166,7 @@ export const CATEGORY_LABELS: Record<JewelryCategory, string> = {
   pulseras: 'Pulseras & Dijes Italianos',
   tobilleras: 'Tobilleras',
   dijes: 'Dijes & Medallas',
+  charms_italianos: 'Charms Italianos',
   sets: 'Sets & Conjuntos',
   relojes: 'Relojes de Acero',
   accesorios: 'Accesorios & Packaging'

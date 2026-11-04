@@ -68,8 +68,15 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     return '/src/assets/images/joyas_collar_dorado_1793021294814.jpg';
   };
 
+  const isItalianCharmName = (name: string): boolean => {
+    const normalizedName = (name || '').toLowerCase();
+    return !/^(pulsera|brazalete)\b/.test(normalizedName)
+      && /charms? italianos?|encantos? italianos?|dijes? italianos?/.test(normalizedName);
+  };
+
   const detectCategory = (name: string): JewelryCategory => {
     const n = (name || '').toLowerCase();
+    if (isItalianCharmName(n)) return 'charms_italianos';
     if (n.includes('reloj')) return 'relojes';
     if (n.includes('anillo')) return 'anillos';
     if (n.includes('collar') || n.includes('gargantilla') || n.includes('colgante') || n.includes('cadena') || n.includes('medallón')) return 'collares';
@@ -115,7 +122,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         'anillo': 'anillos',
         'aros': 'aros',
         'aros colgante': 'aros',
-        'charms encanto italiano': 'pulseras',
+        'charms encanto italiano': 'charms_italianos',
+        'charms italianos': 'charms_italianos',
+        'encanto italiano': 'charms_italianos',
+        'dijes italianos': 'charms_italianos',
         'collar': 'collares',
         'pulsera': 'pulseras'
       };
@@ -296,7 +306,14 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   };
 
   const handleLoadAgostoOrder = () => {
-    setPreviewProducts(AGOSTO_ORDER_PRODUCTS);
+    setPreviewProducts(AGOSTO_ORDER_PRODUCTS.map(product => ({
+      ...product,
+      category: isItalianCharmName(product.name)
+        ? 'charms_italianos'
+        : /^(pulsera|brazalete)\b/i.test(product.name)
+          ? 'pulseras'
+          : product.category
+    })));
     setImportMode('replace');
     setErrorMessage('');
   };
