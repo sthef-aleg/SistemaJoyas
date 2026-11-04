@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Product, JewelryCategory, JewelryMaterial, CATEGORY_LABELS, MATERIAL_LABELS, UserRole } from '../types/jewelry';
 import { formatMoney, StoreSettings } from '../utils/storage';
+import { InventoryFirebaseGallery } from './InventoryFirebaseGallery';
 
 const hasAllProductPhotos = (product: Product) => product.colorVariants?.length
   ? product.colorVariants.every(variant => variant.photos?.length > 0)
@@ -188,6 +189,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           )}
         </div>
       </div>
+
+      <InventoryFirebaseGallery />
 
       {userRole === 'admin' && products.length <= 4 && (
         <div className="p-4 bg-gradient-to-r from-emerald-900 to-[#2d3d27] rounded-xl text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
