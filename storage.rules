@@ -26,5 +26,9 @@ service firebase.storage {
       allow read: if isAuthorizedUser()
         && photoFile.matches('^[A-Za-z0-9._-]+\\.(jpg|jpeg|png|webp)$');
     }
+
+    match /{allPaths=**} {
+      allow list: if isAuthorizedUser();
+    }
   }
 }

@@ -224,7 +224,10 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
     const docRef = doc(db, PRODUCTS_COLLECTION, product.id);
     const updatedAt = new Date().toISOString();
     if (userRole === 'admin') {
-      const { costPrice, wholesalePrice, ...publicProduct } = product;
+      const { costPrice, wholesalePrice, ...productFields } = product;
+      const publicProduct = Object.fromEntries(
+        Object.entries(productFields).filter(([, value]) => value !== undefined)
+      );
       const batch = writeBatch(db);
       batch.set(docRef, {
         ...publicProduct,
