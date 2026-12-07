@@ -30,6 +30,8 @@ import { getAccountLabel, getUserRole } from './utils/accessControl';
 import { 
   subscribeToProducts, 
   subscribeToProductFinancials,
+  subscribeToProductPrivate,
+  migrateSupplierToPrivate,
   subscribeToSales, 
   subscribeToSaleFinancials,
   subscribeToReturns, 
@@ -52,6 +54,7 @@ export default function App() {
   const userRole = getUserRole(authUser?.email);
   const [products, setProducts] = useState<Product[]>([]);
   const [productFinancials, setProductFinancials] = useState<Map<string, Pick<Product, 'costPrice' | 'wholesalePrice'>>>(new Map());
+  const [productPrivate, setProductPrivate] = useState<Map<string, Pick<Product, 'supplier'>>>(new Map());
   const [sales, setSales] = useState<Sale[]>([]);
   const [saleFinancials, setSaleFinancials] = useState<Map<string, Pick<Sale, 'costTotal' | 'netProfit' | 'items'>>>(new Map());
   const [returns, setReturns] = useState<ReturnRecord[]>([]);
@@ -78,10 +81,11 @@ export default function App() {
 
   const visibleProducts = useMemo(() => products.map(product => ({
     ...product,
+    supplier: productPrivate.get(product.id)?.supplier ?? product.supplier,
     ...(userRole === 'admin'
       ? productFinancials.get(product.id)
       : { costPrice: 0, wholesalePrice: undefined })
-  })), [products, productFinancials, userRole]);
+  })), [products, productFinancials, productPrivate, userRole]);
 
   const visibleSales = useMemo(() => sales.map(sale => {
     const financial = userRole === 'admin' ? saleFinancials.get(sale.id) : undefined;
@@ -136,6 +140,7 @@ export default function App() {
       setDataUserId(null);
       setProducts([]);
       setProductFinancials(new Map());
+      setProductPrivate(new Map());
       setSales([]);
       setSaleFinancials(new Map());
 
@@ -195,7 +200,18 @@ export default function App() {
           error => setDataError(`No se pudieron leer los ajustes: ${String(error)}`)
         ));
 
+        unsubscribers.push(subscribeToProductPrivate(
+          setProductPrivate,
+          error => setDataError(`No se pudieron leer los proveedores: ${String(error)}`)
+        ));
+
         if (userRole === 'admin') {
+          // Una sola vez: mueve el proveedor de la parte pública a la privada.
+          void migrateSupplierToPrivate()
+            .then(result => {
+              if (result.moved || result.failed) console.info('Proveedores movidos a privado:', result);
+            })
+            .catch(error => console.error('No se pudieron mover los proveedores:', error));
           unsubscribers.push(subscribeToProductFinancials(
             setProductFinancials,
             error => setDataError(`No se pudieron leer los costos del catálogo: ${String(error)}`)

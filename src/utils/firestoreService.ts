@@ -20,6 +20,7 @@ const SALES_COLLECTION = 'sales';
 const RETURNS_COLLECTION = 'returns';
 const ADJUSTMENTS_COLLECTION = 'adjustments';
 const PRODUCT_FINANCIALS_COLLECTION = 'productFinancials';
+const PRODUCT_PRIVATE_COLLECTION = 'productPrivate';
 const SALE_FINANCIALS_COLLECTION = 'saleFinancials';
 
 export interface StoredProductPhoto {
@@ -74,6 +75,57 @@ export function subscribeToProducts(
       else handleFirestoreError(error, OperationType.GET, PRODUCTS_COLLECTION);
     }
   );
+}
+
+/**
+ * Datos internos del producto (proveedor). Solo usuarios autorizados del sistema.
+ */
+export function subscribeToProductPrivate(
+  onData: (privateData: Map<string, Pick<Product, 'supplier'>>) => void,
+  onError?: (err: unknown) => void
+) {
+  return onSnapshot(
+    collection(db, PRODUCT_PRIVATE_COLLECTION),
+    (snapshot) => {
+      const privateData = new Map<string, Pick<Product, 'supplier'>>();
+      snapshot.forEach((docSnap) => {
+        const supplier = docSnap.data().supplier;
+        if (typeof supplier === 'string') privateData.set(docSnap.id, { supplier });
+      });
+      onData(privateData);
+    },
+    (error) => {
+      console.error('Error subscribing to product private data:', error);
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, PRODUCT_PRIVATE_COLLECTION);
+    }
+  );
+}
+
+/**
+ * Mueve el proveedor de los productos públicos a productPrivate (una sola vez, solo admin).
+ * Devuelve cuántos productos se movieron y cuántos fallaron.
+ */
+export async function migrateSupplierToPrivate(): Promise<{ moved: number; failed: number }> {
+  const snapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
+  const pending = snapshot.docs.filter(docSnap => 'supplier' in docSnap.data());
+  let moved = 0;
+  let failed = 0;
+  for (const docSnap of pending) {
+    const supplier = String(docSnap.data().supplier || '').slice(0, 200);
+    try {
+      const updatedAt = new Date().toISOString();
+      if (supplier) {
+        await setDoc(doc(db, PRODUCT_PRIVATE_COLLECTION, docSnap.id), { supplier, updatedAt }, { merge: true });
+      }
+      await updateDoc(doc(db, PRODUCTS_COLLECTION, docSnap.id), { supplier: deleteField(), updatedAt });
+      moved++;
+    } catch (error) {
+      console.error('No se pudo mover el proveedor de', docSnap.id, error);
+      failed++;
+    }
+  }
+  return { moved, failed };
 }
 
 export function subscribeToProductFinancials(
@@ -223,8 +275,9 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
   try {
     const docRef = doc(db, PRODUCTS_COLLECTION, product.id);
     const updatedAt = new Date().toISOString();
+    const privateRef = doc(db, PRODUCT_PRIVATE_COLLECTION, product.id);
     if (userRole === 'admin') {
-      const { costPrice, wholesalePrice, ...productFields } = product;
+      const { costPrice, wholesalePrice, supplier, ...productFields } = product;
       const publicProduct = Object.fromEntries(
         Object.entries(productFields).filter(([, value]) => value !== undefined)
       );
@@ -233,8 +286,10 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
         ...publicProduct,
         costPrice: deleteField(),
         wholesalePrice: deleteField(),
+        supplier: deleteField(),
         updatedAt
       }, { merge: true });
+      batch.set(privateRef, { supplier: (supplier || '').slice(0, 200), updatedAt }, { merge: true });
       batch.set(doc(db, PRODUCT_FINANCIALS_COLLECTION, product.id), {
         costPrice,
         wholesalePrice: wholesalePrice || 0,
@@ -242,7 +297,7 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
       }, { merge: true });
       await batch.commit();
     } else {
-      const { costPrice, wholesalePrice, ...productFields } = product;
+      const { costPrice, wholesalePrice, supplier, ...productFields } = product;
       const publicProduct = Object.fromEntries(
         Object.entries(productFields).filter(([, value]) => value !== undefined)
       );
@@ -250,6 +305,9 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
         ...publicProduct,
         updatedAt
       });
+      if (supplier) {
+        await setDoc(privateRef, { supplier: supplier.slice(0, 200), updatedAt }, { merge: true });
+      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, docPath);
@@ -349,6 +407,7 @@ export async function deleteProductFromFirestore(productId: string): Promise<voi
   const docPath = `${PRODUCTS_COLLECTION}/${productId}`;
   try {
     await deleteDoc(doc(db, PRODUCTS_COLLECTION, productId));
+    await deleteDoc(doc(db, PRODUCT_PRIVATE_COLLECTION, productId)).catch(() => undefined);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, docPath);
   }
@@ -415,7 +474,7 @@ export async function uploadCatalogToFirestore(
   products: Product[],
   onProgress?: (count: number, total: number) => void
 ): Promise<void> {
-  const batchSize = 200;
+  const batchSize = 150; // 3 escrituras por producto, límite de 500 por lote
   let processed = 0;
 
   for (let i = 0; i < products.length; i += batchSize) {
@@ -423,12 +482,19 @@ export async function uploadCatalogToFirestore(
     const batch = writeBatch(db);
     for (const prod of chunk) {
       const prodRef = doc(db, PRODUCTS_COLLECTION, prod.id);
-      const { costPrice, wholesalePrice, ...publicProduct } = prod;
+      const { costPrice, wholesalePrice, supplier, ...publicProduct } = prod;
       batch.set(prodRef, {
         ...publicProduct,
         costPrice: deleteField(),
-        wholesalePrice: deleteField()
+        wholesalePrice: deleteField(),
+        supplier: deleteField()
       }, { merge: true });
+      if (supplier) {
+        batch.set(doc(db, PRODUCT_PRIVATE_COLLECTION, prod.id), {
+          supplier: supplier.slice(0, 200),
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
       batch.set(doc(db, PRODUCT_FINANCIALS_COLLECTION, prod.id), {
         costPrice,
         wholesalePrice: wholesalePrice || 0

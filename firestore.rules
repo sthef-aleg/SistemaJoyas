@@ -25,6 +25,11 @@ service cloud.firestore {
       return !data.keys().hasAny(['costPrice', 'wholesalePrice']);
     }
 
+    // El proveedor es privado: se guarda en productPrivate, nunca en products.
+    function hasNoSupplier(data) {
+      return !data.keys().hasAny(['supplier']);
+    }
+
     function hasValidPublicProduct(data) {
       return hasNoPrivateProductFields(data)
         && data.name is string && data.name.size() > 0 && data.name.size() <= 300
@@ -37,7 +42,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
         'id', 'sku', 'name', 'category', 'material', 'sellingPrice', 'stock',
         'minStockAlert', 'hasSizes', 'sizes', 'imageUrl', 'imageUrls',
-        'colorVariants', 'barcode', 'description', 'supplier', 'waterproof',
+        'colorVariants', 'barcode', 'description', 'waterproof',
         'hypoallergenic', 'createdAt', 'updatedAt'
       ]);
     }
@@ -46,10 +51,12 @@ service cloud.firestore {
       allow read: if hasNoPrivateProductFields(resource.data);
       allow create: if isAuthorizedUser()
         && hasValidPublicProduct(request.resource.data)
+        && hasNoSupplier(request.resource.data)
         && (isAdministrator() || hasOnlyPublicProductFields(request.resource.data))
         && productId.size() > 0 && productId.size() <= 128;
       allow update: if (isAdministrator()
           && hasValidPublicProduct(request.resource.data)
+          && hasNoSupplier(request.resource.data)
           && productId.size() > 0 && productId.size() <= 128)
         || (isAuthorizedUser()
           && hasNoPrivateProductFields(resource.data)
@@ -58,6 +65,16 @@ service cloud.firestore {
             .hasOnly(['imageUrl', 'updatedAt']));
       allow delete: if isAdministrator()
         && productId.size() > 0 && productId.size() <= 128;
+    }
+
+    match /productPrivate/{productId} {
+      allow read: if isAuthorizedUser();
+      allow create, update: if isAuthorizedUser()
+        && request.resource.data.keys().hasOnly(['supplier', 'updatedAt'])
+        && request.resource.data.supplier is string
+        && request.resource.data.supplier.size() <= 200
+        && productId.size() > 0 && productId.size() <= 128;
+      allow delete: if isAdministrator();
     }
 
     match /productFinancials/{productId} {
