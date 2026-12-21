@@ -23,6 +23,7 @@ import {
   resetAllDataToDemo, setStorageUser, StoreSettings
 } from './utils/storage';
 import { ExcelImportModal } from './components/ExcelImportModal';
+import { BulkPriceModal, type BulkPriceUpdate } from './components/BulkPriceModal';
 import { JewelryPhotoModal } from './components/JewelryPhotoModal';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
@@ -36,6 +37,7 @@ import {
   subscribeToAdjustments,
   syncProduct, 
   syncProductPhotos,
+  bulkUpdateSellingPrices,
   deleteProductFromFirestore,
   syncSale, 
   syncReturn,
@@ -75,6 +77,7 @@ export default function App() {
   const [receiptSale, setReceiptSale] = useState<Sale | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+  const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
 
   const visibleProducts = useMemo(() => products.map(product => ({
     ...product,
@@ -299,6 +302,25 @@ export default function App() {
       });
     }
     setDataError(null);
+  };
+
+  const handleBulkPriceUpdate = async (updates: BulkPriceUpdate[]) => {
+    if (userRole !== 'admin' || updates.length === 0) return;
+    await bulkUpdateSellingPrices(updates);
+    const byId = new Map(updates.map(update => [update.id, update]));
+    const now = new Date().toISOString();
+    const updated = visibleProducts.map(product => {
+      const update = byId.get(product.id);
+      if (!update) return product;
+      return {
+        ...product,
+        sellingPrice: update.sellingPrice,
+        colorVariants: update.colorVariants ?? product.colorVariants,
+        updatedAt: now
+      };
+    });
+    setProducts(updated);
+    saveStoredProducts(updated);
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -529,6 +551,7 @@ export default function App() {
             settings={settings}
             userRole={userRole}
             onOpenExcelModal={() => setIsExcelModalOpen(true)}
+            onOpenBulkPriceModal={userRole === 'admin' ? () => setIsBulkPriceModalOpen(true) : undefined}
           />
         )}
 
@@ -659,6 +682,16 @@ export default function App() {
           onClose={() => setIsExcelModalOpen(false)}
           onImportProducts={handleImportProducts}
           currencySymbol={settings.currencySymbol}
+        />
+      )}
+
+      {userRole === 'admin' && (
+        <BulkPriceModal
+          isOpen={isBulkPriceModalOpen}
+          onClose={() => setIsBulkPriceModalOpen(false)}
+          products={visibleProducts}
+          currencySymbol={settings.currencySymbol}
+          onApply={handleBulkPriceUpdate}
         />
       )}
 

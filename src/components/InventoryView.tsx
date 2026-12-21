@@ -25,6 +25,7 @@ interface InventoryViewProps {
   settings: StoreSettings;
   userRole: UserRole;
   onOpenExcelModal: () => void;
+  onOpenBulkPriceModal?: () => void;
 }
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
@@ -38,7 +39,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onDeleteProduct,
   settings,
   userRole,
-  onOpenExcelModal
+  onOpenExcelModal,
+  onOpenBulkPriceModal
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -187,6 +189,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-300" />
                 <span>Cargar Pedido Agosto / Excel</span>
               </button>
+              {onOpenBulkPriceModal && (
+                <button
+                  onClick={onOpenBulkPriceModal}
+                  className="px-3.5 py-2 text-xs font-semibold bg-white text-stone-800 border border-stone-300 hover:bg-stone-50 rounded-lg transition-colors shadow-2xs flex items-center gap-2 whitespace-nowrap"
+                >
+                  <TrendingUp className="w-4 h-4 text-amber-700" />
+                  <span>Cambiar precios por categoría</span>
+                </button>
+              )}
             </>
           )}
         </div>

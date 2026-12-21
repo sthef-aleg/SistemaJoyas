@@ -257,6 +257,32 @@ export async function syncProduct(product: Product, userRole: UserRole): Promise
 }
 
 /**
+ * Update only the selling price (and color variant prices) of many products.
+ * Admin only. Writes in chunks so each batch stays under Firestore's 500-write limit.
+ */
+export async function bulkUpdateSellingPrices(
+  updates: { id: string; sellingPrice: number; colorVariants?: ProductColorVariant[] }[]
+): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  const CHUNK = 400;
+  for (let start = 0; start < updates.length; start += CHUNK) {
+    const batch = writeBatch(db);
+    for (const update of updates.slice(start, start + CHUNK)) {
+      batch.update(doc(db, PRODUCTS_COLLECTION, update.id), {
+        sellingPrice: update.sellingPrice,
+        ...(update.colorVariants ? { colorVariants: update.colorVariants } : {}),
+        updatedAt
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, PRODUCTS_COLLECTION);
+    }
+  }
+}
+
+/**
  * Update photo of a product specifically
  */
 export async function syncProductPhotos(
