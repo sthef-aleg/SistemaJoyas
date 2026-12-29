@@ -11,7 +11,7 @@ import {
   deleteField
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { deleteObject, getDownloadURL, list, ref, uploadString } from 'firebase/storage';
+import { deleteObject, getDownloadURL, list, listAll, ref, uploadString } from 'firebase/storage';
 import { db, functions, handleFirestoreError, OperationType, storage } from '../firebase';
 import { Product, ProductColorVariant, Sale, ReturnRecord, StockAdjustment, UserRole } from '../types/jewelry';
 
@@ -27,20 +27,62 @@ export interface StoredProductPhoto {
   url: string;
 }
 
+interface PhotoLibraryCursor {
+  /** Carpetas por recorrer; '' es la raíz. La primera es la que se está leyendo. */
+  folders: string[];
+  pageToken?: string;
+}
+
+// Fotos que ya pertenecen a un producto: las sube el propio sistema.
+const ASSIGNED_PHOTOS_FOLDER = 'products';
+
+/**
+ * Lista las fotos subidas a Storage, incluidas las que están dentro de carpetas.
+ * Primero recorre las carpetas y al final las fotos sueltas de la raíz.
+ */
 export async function listUploadedProductPhotos(pageToken?: string): Promise<{
   photos: StoredProductPhoto[];
   nextPageToken?: string;
 }> {
-  const result = await list(ref(storage), {
-    maxResults: 24,
-    ...(pageToken ? { pageToken } : {})
-  });
-  const imageItems = result.items.filter(item => /\.(jpe?g|png|webp)$/i.test(item.name));
-  const photos = await Promise.all(imageItems.map(async item => ({
-    name: item.name,
-    url: await getDownloadURL(item)
-  })));
-  return { photos, nextPageToken: result.nextPageToken };
+  let cursor: PhotoLibraryCursor;
+  if (pageToken) {
+    cursor = JSON.parse(pageToken) as PhotoLibraryCursor;
+  } else {
+    const root = await listAll(ref(storage));
+    const folders = root.prefixes
+      .map(folder => folder.fullPath)
+      .filter(path => path !== ASSIGNED_PHOTOS_FOLDER);
+    cursor = { folders: [...folders, ''] };
+  }
+
+  // Salta carpetas vacías para no devolver páginas sin fotos.
+  while (cursor.folders.length > 0) {
+    const [folder, ...remaining] = cursor.folders;
+    const result = await list(folder ? ref(storage, folder) : ref(storage), {
+      maxResults: 24,
+      ...(cursor.pageToken ? { pageToken: cursor.pageToken } : {})
+    });
+    // Las subcarpetas de la raíz ya están en la lista; acá solo se suman las anidadas.
+    const nested = folder
+      ? result.prefixes.map(item => item.fullPath).filter(path => !remaining.includes(path))
+      : [];
+    cursor = result.nextPageToken
+      ? { folders: [folder, ...nested, ...remaining], pageToken: result.nextPageToken }
+      : { folders: [...nested, ...remaining] };
+
+    const imageItems = result.items.filter(item => /\.(jpe?g|png|webp)$/i.test(item.name));
+    if (imageItems.length > 0) {
+      const photos = await Promise.all(imageItems.map(async item => ({
+        name: item.fullPath,
+        url: await getDownloadURL(item)
+      })));
+      return {
+        photos,
+        nextPageToken: cursor.folders.length > 0 ? JSON.stringify(cursor) : undefined
+      };
+    }
+  }
+  return { photos: [] };
 }
 
 /**

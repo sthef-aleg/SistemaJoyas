@@ -29,6 +29,9 @@ service firebase.storage {
 
     match /{allPaths=**} {
       allow list: if isAuthorizedUser();
+      // Fotos dentro de carpetas (cualquier nombre): solo usuarios autorizados.
+      allow get: if isAuthorizedUser()
+        && resource.contentType.matches('image/.*');
     }
   }
 }
