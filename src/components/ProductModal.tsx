@@ -440,7 +440,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <input
                       type="number"
                       min="0"
-                      step="500"
+                      step="1"
                       value={costPrice}
                       onChange={e => setCostPrice(Math.max(0, Number(e.target.value)))}
                       className="w-full pl-6 pr-2 py-1.5 border border-stone-300 rounded-lg font-mono text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 outline-none"

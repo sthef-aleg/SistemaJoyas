@@ -20,7 +20,13 @@ export type JewelryMaterial =
   | 'acero_rose_gold'
   | 'bijouterie_fina'
   | 'cristal_strass'
-  | 'perlas_fantasia';
+  | 'perlas_fantasia'
+  | 'tela'
+  | 'plastico'
+  | 'metal'
+  | 'aleacion'
+  | 'resina'
+  | 'materiales_mixtos';
 
 export interface RingSizeStock {
   size: string; // ej: "15", "16", "17", "18", "19", "20", "22", "Ajustable"
@@ -184,7 +190,13 @@ export const MATERIAL_LABELS: Record<JewelryMaterial, string> = {
   acero_rose_gold: 'Acero Rose Gold',
   bijouterie_fina: 'Bijouterie Fina Enchapada',
   cristal_strass: 'Bijou Cristal & Strass',
-  perlas_fantasia: 'Perlas Cultivadas / Bijou'
+  perlas_fantasia: 'Perlas Cultivadas / Bijou',
+  tela: 'Tela',
+  plastico: 'Plástico',
+  metal: 'Metal',
+  aleacion: 'Aleación',
+  resina: 'Resina',
+  materiales_mixtos: 'Materiales mixtos'
 };
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
