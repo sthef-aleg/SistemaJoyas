@@ -32,6 +32,7 @@ export interface ProductColorVariant {
   color: string;
   stock: number;
   sellingPrice: number;
+  previousPrice?: number;     // Precio antes del descuento (0 = sin descuento)
   photos: string[];
 }
 
@@ -43,6 +44,7 @@ export interface Product {
   material: JewelryMaterial;
   costPrice: number;          // Precio de costo de compra mayorista
   sellingPrice: number;       // Precio de venta minorista al público
+  previousPrice?: number;     // Precio antes del descuento (0 = sin descuento)
   wholesalePrice?: number;    // Precio mayorista (reventa / docena)
   stock: number;              // Stock total
   minStockAlert: number;     // Umbral de stock mínimo (ej: 3)

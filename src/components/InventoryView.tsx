@@ -657,6 +657,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             ? `Desde ${formatMoney(Math.min(...product.colorVariants.map(variant => variant.sellingPrice)), settings.currencySymbol)}`
                             : formatMoney(product.sellingPrice, settings.currencySymbol)}
                         </div>
+                        {!product.colorVariants?.length && (product.previousPrice || 0) > product.sellingPrice && (
+                          <div className="text-[10px] font-mono text-rose-700 tabular-nums">
+                            Antes: <s>{formatMoney(product.previousPrice || 0, settings.currencySymbol)}</s>
+                          </div>
+                        )}
                         {product.wholesalePrice && product.wholesalePrice > 0 ? (
                           <div className="text-[10px] font-mono text-stone-500 tabular-nums">
                             May: {formatMoney(product.wholesalePrice, settings.currencySymbol)}

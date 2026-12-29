@@ -32,6 +32,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [costPrice, setCostPrice] = useState<number>(3000);
   const [wholesalePrice, setWholesalePrice] = useState<number>(0);
   const [sellingPrice, setSellingPrice] = useState<number>(8500);
+  const [previousPrice, setPreviousPrice] = useState<number>(0);
   const [stock, setStock] = useState<number>(5);
   const [minStockAlert, setMinStockAlert] = useState<number>(defaultMinStock);
   const [hasSizes, setHasSizes] = useState<boolean>(false);
@@ -62,6 +63,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setCostPrice(productToEdit.costPrice);
       setWholesalePrice(productToEdit.wholesalePrice || 0);
       setSellingPrice(productToEdit.sellingPrice);
+      setPreviousPrice(productToEdit.previousPrice || 0);
       setStock(productToEdit.stock);
       setMinStockAlert(productToEdit.minStockAlert);
       setHasSizes(productToEdit.hasSizes);
@@ -86,6 +88,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setCostPrice(25000);
       setWholesalePrice(45000);
       setSellingPrice(65000);
+      setPreviousPrice(0);
       setStock(5);
       setMinStockAlert(defaultMinStock);
       setHasSizes(false);
@@ -243,6 +246,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setError('El precio de venta no debería ser inferior al costo.');
       return;
     }
+    if (userRole === 'admin' && (colorVariants.length > 0
+      ? colorVariants.some(variant => variant.previousPrice && variant.previousPrice <= variant.sellingPrice)
+      : previousPrice > 0 && previousPrice <= sellingPrice)) {
+      setError('El precio anterior tiene que ser mayor que el precio de venta. Dejalo en 0 si no hay descuento.');
+      return;
+    }
     if (colorVariants.some(variant => !variant.color.trim())) {
       setError('Indica el color de cada variante o elimínala antes de guardar.');
       return;
@@ -265,6 +274,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       costPrice: Number(costPrice) || 0,
       wholesalePrice: Number(wholesalePrice) || 0,
       sellingPrice: colorVariants[0]?.sellingPrice ?? (Number(sellingPrice) || 0),
+      // Solo administradoras: las reglas de Firestore no aceptan este campo de vendedores
+      previousPrice: userRole === 'admin' ? (colorVariants.length > 0 ? 0 : previousPrice) : undefined,
       stock: colorVariants.length > 0
         ? colorVariants.reduce((total, variant) => total + Math.max(0, Number(variant.stock) || 0), 0)
         : hasSizes ? sizes.reduce((acc, c) => acc + (Number(c.stock) || 0), 0) : (Number(stock) || 0),
@@ -484,6 +495,32 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </span>
                   </div>
                 </div>
+                {colorVariants.length === 0 && (
+                  <div className="sm:col-span-4">
+                    <label htmlFor="product-previous-price" className="block text-[11px] font-medium text-stone-600 mb-1">
+                      Precio anterior (₲) · solo si está en descuento
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="relative w-40">
+                        <span className="absolute left-2.5 top-2 text-stone-400 font-mono text-xs">₲</span>
+                        <input
+                          id="product-previous-price"
+                          type="number"
+                          min="0"
+                          step="500"
+                          value={previousPrice}
+                          onChange={e => setPreviousPrice(Math.max(0, Number(e.target.value) || 0))}
+                          className="w-full pl-6 pr-2 py-1.5 border border-stone-300 rounded-lg font-mono text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 outline-none"
+                        />
+                      </div>
+                      <span className="text-[11px] text-stone-500">
+                        {previousPrice > sellingPrice
+                          ? `En la web: ₲ ${previousPrice.toLocaleString('es-PY')} tachado y ₲ ${sellingPrice.toLocaleString('es-PY')} (-${Math.round((1 - sellingPrice / previousPrice) * 100)}%)`
+                          : 'Dejalo en 0 si no hay descuento.'}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div>
@@ -527,7 +564,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               {colorVariants.length > 0 && (
                 <div className="space-y-2">
                   {colorVariants.map((variant, index) => (
-                    <div key={variant.id} className="grid grid-cols-1 sm:grid-cols-[1fr_100px_140px_auto] gap-2 items-end bg-white p-3 rounded-lg border border-stone-200">
+                    <div key={variant.id} className={`grid grid-cols-1 ${userRole === 'admin' ? 'sm:grid-cols-[1fr_80px_120px_120px_auto]' : 'sm:grid-cols-[1fr_100px_140px_auto]'} gap-2 items-end bg-white p-3 rounded-lg border border-stone-200`}>
                       <label className="text-[11px] font-medium text-stone-600">
                         Color {index + 1}
                         <input
@@ -559,6 +596,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           className="mt-1 w-full px-2.5 py-2 border border-stone-300 rounded-lg text-xs font-mono"
                         />
                       </label>
+                      {userRole === 'admin' && (
+                        <label className="text-[11px] font-medium text-stone-600">
+                          Precio anterior (₲)
+                          <input
+                            type="number"
+                            min="0"
+                            value={variant.previousPrice || 0}
+                            onChange={event => updateColorVariant(variant.id, { previousPrice: Math.max(0, Number(event.target.value) || 0) })}
+                            className="mt-1 w-full px-2.5 py-2 border border-stone-300 rounded-lg text-xs font-mono"
+                          />
+                        </label>
+                      )}
                       <button
                         type="button"
                         onClick={() => setColorVariants(prev => prev.filter(item => item.id !== variant.id))}
