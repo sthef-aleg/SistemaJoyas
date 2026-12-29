@@ -9,6 +9,7 @@ export type JewelryCategory =
   | 'charms_italianos'
   | 'sets'
   | 'relojes'
+  | 'ninos'
   | 'accesorios';
 
 export type UserRole = 'admin' | 'vendedor';
@@ -171,6 +172,7 @@ export const CATEGORY_LABELS: Record<JewelryCategory, string> = {
   charms_italianos: 'Charms Italianos',
   sets: 'Sets & Conjuntos',
   relojes: 'Relojes de Acero',
+  ninos: 'Accesorios para Niños',
   accesorios: 'Accesorios & Packaging'
 };
 

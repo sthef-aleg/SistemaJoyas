@@ -63,7 +63,7 @@ const QUICK_PROMPTS = [
     icon: HelpCircle,
     label: 'Instrucciones de Cuidado',
     prompt:
-      'Escribe una guía rápida y elegante de recomendaciones de cuidado para entregarle a los clientes de Sthefy Joyas.',
+      'Escribe una guía rápida y elegante de recomendaciones de cuidado para entregarle a los clientes de STHEFY Jewels.',
     enableSearch: false,
   },
 ];
@@ -258,7 +258,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-serif text-lg font-bold text-amber-200 tracking-wide">
-                  Sthefy Joyas AI
+                  STHEFY Jewels AI
                 </h3>
                 <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">
                   Gemini 3.8 Flash
@@ -335,7 +335,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                 <Sparkles className="w-8 h-8" />
               </div>
               <h4 className="font-serif text-lg sm:text-xl font-bold text-amber-200 mb-1">
-                ¿En qué puedo ayudarte hoy en Sthefy Joyas?
+                ¿En qué puedo ayudarte hoy en STHEFY Jewels?
               </h4>
               <p className="text-xs sm:text-sm text-stone-300 mb-6 leading-relaxed">
                 Pregúntame sobre propiedades del Acero 316L, cuidado de piezas, tendencias 2026 en Google o pide un análisis de tu stock actual.
@@ -390,7 +390,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     {/* Header of message */}
                     <div className="flex items-center justify-between gap-2 mb-1.5 text-[10px] text-stone-400">
                       <span className="font-semibold text-amber-300/80">
-                        {isUser ? 'Tú' : 'Sthefy Joyas AI'}
+                        {isUser ? 'Tú' : 'STHEFY Jewels AI'}
                       </span>
                       <span>{msg.timestamp}</span>
                     </div>

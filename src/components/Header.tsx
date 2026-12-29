@@ -47,17 +47,17 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-pink-300/60 shadow-sm bg-[#45583b] shrink-0">
                 <img
                   src={settings.logoUrl || '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png'}
-                  alt="Stefy Joyas en Acero"
+                  alt="STHEFY Jewels"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                 />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-baseline gap-1.5">
                   <span className="font-display text-lg sm:text-xl font-bold tracking-wide text-pink-200">
-                    {settings.storeName.split(' ')[0] || 'Sthefy'}
+                    {settings.storeName.split(' ')[0] || 'STHEFY'}
                   </span>
                   <span className="font-display text-xs tracking-wider uppercase text-amber-300 font-semibold">
-                    Joyas en Acero
+                    {settings.storeName.split(' ').slice(1).join(' ')}
                   </span>
                 </div>
                 <span className="text-[10px] text-stone-300/80 font-sans tracking-wide">

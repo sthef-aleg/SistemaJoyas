@@ -30,7 +30,7 @@ async function startServer() {
 
   app.get('/api/public/config', (_req: Request, res: Response) => {
     res.json({
-      storeName: 'Sthefy Joyas en Acero',
+      storeName: 'STHEFY Jewels',
       domain: 'joyascharms.online',
       status: 'active',
       firebase: {
@@ -71,11 +71,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Sthefy Joyas Admin] Servidor activo en http://0.0.0.0:${PORT}`);
+    console.log(`[STHEFY Jewels Admin] Servidor activo en http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('[Sthefy Joyas Admin] Error fatal al iniciar:', err);
+  console.error('[STHEFY Jewels Admin] Error fatal al iniciar:', err);
   process.exit(1);
 });

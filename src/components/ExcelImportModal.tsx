@@ -140,6 +140,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         'pulseras_italianos': 'pulseras_italianos',
         'brazalete italiano': 'pulseras_italianos',
         'brazaletes italianos': 'pulseras_italianos',
+        'accesorios para niños': 'ninos',
+        'niños': 'ninos',
+        'ninos': 'ninos',
         'collar': 'collares',
         'pulsera': 'pulseras'
       };

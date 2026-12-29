@@ -97,14 +97,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-pink-300 bg-[#45583b] shrink-0 shadow-xs">
               <img
                 src={formData.logoUrl || '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png'}
-                alt="Logo Stefy Joyas"
+                alt="Logo STHEFY Jewels"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="flex-1">
               <span className="font-semibold text-stone-900 text-xs block">Logotipo Oficial</span>
               <p className="text-[11px] text-stone-500 mt-0.5">
-                Flamenco rosa distintivo de Stefy Joyas en Acero
+                Flamenco rosa distintivo de STHEFY Jewels
               </p>
               <input
                 type="text"

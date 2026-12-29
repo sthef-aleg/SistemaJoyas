@@ -61,7 +61,7 @@ export interface StoreSettings {
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: 'Sthefy Joyas en Acero',
+  storeName: 'STHEFY Jewels',
   slogan: 'Joyas en Acero Quirúrgico 316L & Bijouterie Fina',
   logoUrl: '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png',
   address: 'Asunción, Paraguay',
@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   defaultMinStock: 3,
   currencySymbol: '₲',
   taxRatePercent: 0,
-  ticketFooterMessage: '¡Gracias por elegir Sthefy Joyas en Acero! Piezas en acero quirúrgico 316L hipoalergénicas e inalterables. Cambios dentro de los 15 días con este comprobante.'
+  ticketFooterMessage: '¡Gracias por elegir STHEFY Jewels! Piezas en acero quirúrgico 316L hipoalergénicas e inalterables. Cambios dentro de los 15 días con este comprobante.'
 };
 
 export const getStoredProducts = (): Product[] => {
@@ -182,6 +182,9 @@ export const saveStoredAdjustments = (adjustments: StockAdjustment[]) => {
   }
 };
 
+const normalizeBrandName = (text: string): string =>
+  text.replace(/\b(?:Sthefy|Stefy|THEFY) (?:Joyas en Acero|Joyas|Jewels)\b/gi, 'STHEFY Jewels');
+
 export const getStoredSettings = (): StoreSettings => {
   try {
     const key = scopedKey(STORAGE_KEYS.SETTINGS);
@@ -196,7 +199,12 @@ export const getStoredSettings = (): StoreSettings => {
       parsed.currencySymbol = '₲';
     }
     if (parsed.storeName?.includes('AUREA') || !parsed.storeName) {
-      parsed.storeName = 'Sthefy Joyas en Acero';
+      parsed.storeName = 'STHEFY Jewels';
+    }
+    // Corrige nombres anteriores de la marca que quedaron guardados en este navegador
+    parsed.storeName = normalizeBrandName(parsed.storeName);
+    if (typeof parsed.ticketFooterMessage === 'string') {
+      parsed.ticketFooterMessage = normalizeBrandName(parsed.ticketFooterMessage);
     }
     if (!parsed.logoUrl) {
       parsed.logoUrl = '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png';

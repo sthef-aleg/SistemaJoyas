@@ -612,7 +612,7 @@ export default function App() {
             <div className="w-5 h-5 rounded-full overflow-hidden border border-stone-200 bg-[#45583b] shrink-0">
               <img
                 src={settings.logoUrl || '/assets/aistudio/J_e_w_e_l_s_joyas_6a287bcc.png'}
-                alt="Stefy"
+                alt="STHEFY Jewels"
                 className="w-full h-full object-cover"
               />
             </div>

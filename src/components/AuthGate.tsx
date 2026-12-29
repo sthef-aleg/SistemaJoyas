@@ -32,7 +32,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ error: authError }) => {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#2d3d27] text-amber-200">
           <Gem className="h-7 w-7" />
         </div>
-        <h1 className="font-display text-xl font-bold text-stone-900">Sthefy Joyas</h1>
+        <h1 className="font-display text-xl font-bold text-stone-900">STHEFY Jewels</h1>
         <p className="mt-2 text-sm text-stone-500">
           Inicia sesión con una cuenta autorizada para acceder al sistema.
         </p>

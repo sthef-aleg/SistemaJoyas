@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>THEFY Jewels | Paraguay · Catálogo Online</title>
-  <meta name="description" content="THEFY Jewels Paraguay: joyas en acero quirúrgico 316L, dijes italianos y bijouterie fina. Catálogo con stock y precios en tiempo real.">
+  <title>STHEFY Jewels | Paraguay · Catálogo Online</title>
+  <meta name="description" content="STHEFY Jewels Paraguay: joyas en acero quirúrgico 316L, dijes italianos y bijouterie fina. Catálogo con stock y precios en tiempo real.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500..700;1,500..700&display=swap" rel="stylesheet">
@@ -112,11 +112,11 @@
         <!-- Logo & Brand Name -->
         <a href="#" class="flex items-center gap-3">
           <div class="brand-mark w-12 h-12 rounded-full bg-[#29251f] border-2 border-amber-300/60 overflow-hidden flex items-center justify-center shadow-inner">
-            <span class="font-serif text-2xl font-bold text-amber-200">TJ</span>
+            <span class="font-serif text-2xl font-bold text-amber-200">SJ</span>
           </div>
           <div>
             <div class="flex items-baseline gap-2">
-              <span class="brand-name font-serif text-2xl sm:text-3xl font-bold tracking-tight text-amber-100">THEFY</span>
+              <span class="brand-name font-serif text-2xl sm:text-3xl font-bold tracking-tight text-amber-100">STHEFY</span>
               <span class="brand-caption font-serif text-xs uppercase tracking-widest text-amber-300 font-semibold">Jewels</span>
             </div>
             <p class="text-[11px] text-stone-300/80">Paraguay · joyascharms.online</p>
@@ -161,7 +161,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
       <div>
-        <p class="text-[11px] uppercase tracking-[.2em] text-amber-800 font-semibold">Colección THEFY</p>
+        <p class="text-[11px] uppercase tracking-[.2em] text-amber-800 font-semibold">Colección STHEFY</p>
         <h2 class="font-serif text-2xl sm:text-3xl text-[#29251f] mt-1">Encontrá tu próxima favorita</h2>
         <p class="text-sm text-stone-600 mt-1">Tocá “Agregar” en todas las que te gusten; después revisá tu selección.</p>
       </div>
@@ -354,7 +354,7 @@
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
       <div class="space-y-1 text-center md:text-left">
         <div class="flex items-center justify-center md:justify-start gap-2 text-stone-200">
-          <span class="font-serif font-bold text-lg text-amber-100">THEFY Jewels | Paraguay</span>
+          <span class="font-serif font-bold text-lg text-amber-100">STHEFY Jewels | Paraguay</span>
           <span>·</span>
           <span>joyascharms.online</span>
         </div>
@@ -534,7 +534,7 @@
         const priceFormatted = formatMoney(product.sellingPrice);
 
         // WhatsApp prefilled message
-        const waText = encodeURIComponent(`¡Hola THEFY Jewels! Quiero comprar la joya: ${product.name} (Código: ${product.sku}) por ${priceFormatted}. ¿Tienen disponible para entrega?`);
+        const waText = encodeURIComponent(`¡Hola STHEFY Jewels! Quiero comprar la joya: ${product.name} (Código: ${product.sku}) por ${priceFormatted}. ¿Tienen disponible para entrega?`);
         const waLink = `https://wa.me/${whatsappPhone}?text=${waText}`;
 
         return `
@@ -915,7 +915,7 @@
         return `• ${item.quantity} x ${product.name}${item.size ? ` (talle ${item.size})` : ''} — ${formatMoney(lineTotal)} [${product.sku}]`;
       }).filter(Boolean);
       if (!lines.length) return;
-      const message = `Hola THEFY Jewels, quiero consultar por este pedido:\\n\\n${lines.join('\\n')}\\n\\nTotal estimado: ${formatMoney(cartTotal())}\\n¿Me confirman disponibilidad y opciones de entrega?`;
+      const message = `Hola STHEFY Jewels, quiero consultar por este pedido:\\n\\n${lines.join('\\n')}\\n\\nTotal estimado: ${formatMoney(cartTotal())}\\n¿Me confirman disponibilidad y opciones de entrega?`;
       window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     });
     document.getElementById('modal-add-btn').disabled = true;

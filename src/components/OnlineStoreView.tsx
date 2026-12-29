@@ -96,7 +96,7 @@ export const OnlineStoreView: React.FC<OnlineStoreViewProps> = ({
   };
 
   const app = initializeApp(firebaseConfig);
-  // Conexión a la base de datos de Sthefy Joyas
+  // Conexión a la base de datos de STHEFY Jewels
   const db = getFirestore(app);
 
   // Escuchar productos en tiempo real (se actualiza solo al vender o editar)
@@ -362,7 +362,7 @@ VITE_FIREBASE_DB_ID=(default)`;
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] pb-1">
-                  {['todos', 'anillos', 'collares', 'pulseras', 'pulseras_italianos', 'aros', 'dijes', 'charms_italianos'].map((cat) => (
+                  {['todos', 'anillos', 'collares', 'pulseras', 'pulseras_italianos', 'aros', 'dijes', 'charms_italianos', 'ninos'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setCategorySim(cat)}
@@ -376,7 +376,9 @@ VITE_FIREBASE_DB_ID=(default)`;
                         ? 'Charms Italianos'
                         : cat === 'pulseras_italianos'
                           ? 'Pulseras Italian Charms'
-                          : cat}
+                          : cat === 'ninos'
+                            ? 'Niños'
+                            : cat}
                     </button>
                   ))}
                 </div>
@@ -473,7 +475,7 @@ VITE_FIREBASE_DB_ID=(default)`;
           <div>
             <h2 className="text-xl font-serif font-bold text-stone-900 flex items-center gap-2">
               <Github className="w-5 h-5 text-stone-800" />
-              <span>Cómo conectar tu GitHub y Netlify con Sthefy Joyas</span>
+              <span>Cómo conectar tu GitHub y Netlify con STHEFY Jewels</span>
             </h2>
             <p className="text-stone-600 text-xs sm:text-sm mt-1">
               Como tu sitio web ya está en Netlify y conectado a tu repositorio de GitHub, la sincronización es sumamente fácil.
